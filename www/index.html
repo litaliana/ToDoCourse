@@ -41,9 +41,6 @@ label{font-size:.85rem;color:var(--mut)}
 .center{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
 .foot{text-align:center;color:var(--mut);font-size:.9rem;margin:28px 0 8px}textarea{width:100%;height:120px;background:var(--card2);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:12px;font-size:.85rem;margin:6px 0 12px;resize:none;outline:none;font-family:monospace}.up{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pr),#7c3aed);color:#fff;font-size:1.4rem;font-weight:700;cursor:pointer;box-shadow:0 8px 24px #8b5cf666;z-index:8;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}.up.show{opacity:1;pointer-events:auto;transform:none}.rt{display:inline-block;background:#3b0764;border:1px solid var(--pr);color:#e9d5ff;border-radius:99px;padding:2px 9px;font-size:.78rem;font-weight:700}.code{font-size:1.7rem;letter-spacing:.22em;text-align:center;font-weight:800;color:var(--pr2);margin:10px 0}.warn{background:#2a1a12;border:1px solid #92400e;color:#fde68a;border-radius:14px;padding:12px;margin:10px 0;font-size:.9rem}.by{font-size:.75rem;color:var(--mut)}
 </style></head><body><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* ============================================================
    CONFIGURATION FIREBASE — À REMPLIR PAR NIKIE
@@ -176,59 +173,161 @@ function shr(){if(navigator.share){navigator.share({title:"ToDoCourse",text:"Ma 
 function doImp(){var v=($("#ic").value||"").trim(),k=v.indexOf("TDC1:");if(k<0){$("#im").textContent="Code invalide ❌";return}
 try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"")))));S.lists.unshift({name:o.n,date:o.d,store:o.s,items:o.i.map(function(x){return{n:x[0],p:x[1],c:x[2],done:false}})});S.sheet=null;save();openL(0)}catch(e){$("#im").textContent="Code invalide ❌"}}
 
-/* ===== Partage temps réel Firebase (Firestore + auth anonyme) =====
-   Repli propre : sans config ou hors ligne, tout reste local.
-   v1.3 : pas de persistance IndexedDB (elle peut bloquer le client
-   Firestore dans la WebView Android/Capacitor et laisser les
-   lectures en attente indéfiniment) et transport en long polling
-   forcé (le canal WebChannel par défaut est fragile en WebView).
-   Tous les appels réseau ont un timeout avec message clair. */
-var RT={db:null,uid:null,ready:null,subs:{},timers:{}};
+/* ===== Partage temps réel Firebase (API REST, sans SDK) =====
+   v1.4 : le SDK Firestore compat ne parvenait pas à joindre le
+   serveur depuis la WebView Android/Capacitor (lectures en
+   timeout), alors que l'API REST Firestore répond. Le transport
+   utilise donc uniquement fetch :
+   - auth anonyme via Identity Toolkit REST, jeton conservé en
+     localStorage et renouvelé à l'expiration ;
+   - documents sharedLists/<code> lus/écrits via Firestore REST ;
+   - « temps réel » par interrogation légère toutes les 3 s,
+     uniquement quand l'appli est visible.
+   Repli propre : sans config ou hors ligne, tout reste local. */
+var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
 function rtConfigured(){var c=FIREBASE_CONFIG;return !!(c&&c.apiKey&&c.projectId&&c.appId&&String(c.apiKey).indexOf("REMPLACER")<0&&String(c.projectId).indexOf("VOTRE")<0)}
 function myPseudo(){return (S.profile&&S.profile.ps)||"Quelqu'un"}
 function byline(i){var t=[];if(i.by)t.push("ajouté par "+i.by);if(i.done&&i.doneBy)t.push("coché par "+i.doneBy);return t.length?' <span class="by">('+esc(t.join(" · "))+')</span>':""}
 function rtSay(m){S.rtMsg=m||"";var e=document.getElementById("rtm");if(e)e.textContent=S.rtMsg}
-function rtTimeout(promise,ms){
-  return Promise.race([promise,new Promise(function(resolve,reject){
-    setTimeout(function(){reject(new Error("timeout"))},ms);
-  })]);
-}
-function rtInit(){
-  if(RT.ready)return RT.ready;
-  if(!rtConfigured()){RT.ready=Promise.reject(new Error("config"));return RT.ready}
-  if(typeof firebase==="undefined"){RT.ready=Promise.reject(new Error("sdk"));return RT.ready}
-  RT.ready=rtTimeout(new Promise(function(resolve,reject){
-    try{
-      if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-      if(!RT.db){
-        RT.db=firebase.firestore();
-        /* Long polling forcé : fiable en WebView Android/iOS là où
-           le transport WebChannel par défaut peut rester bloqué.
-           À appliquer avant toute autre opération Firestore.
-           Pas d'enablePersistence : IndexedDB en WebView peut
-           bloquer les lectures (bug v1.2, chargement infini). */
-        try{RT.db.settings({experimentalForceLongPolling:true})}catch(e){}
+function rtErr(code,status){var e=new Error(code||"erreur");e.code=code||"erreur";e.status=status||0;return e}
+function rtFetch(url,opts){
+  opts=opts||{};
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){try{ctrl.abort()}catch(e){}},10000):null;
+  if(ctrl)opts.signal=ctrl.signal;
+  return fetch(url,opts).then(function(r){
+    if(timer)clearTimeout(timer);
+    return r.text().then(function(t){
+      var data=null;try{data=t?JSON.parse(t):null}catch(e){}
+      if(!r.ok){
+        var msg=(data&&data.error&&(data.error.status||data.error.message))||("HTTP "+r.status);
+        throw rtErr(String(msg),r.status);
       }
-      var unsub=firebase.auth().onAuthStateChanged(function(u){
-        if(u){RT.uid=u.uid;try{unsub()}catch(e){}resolve(u)}
-      });
-      firebase.auth().signInAnonymously().catch(reject);
-    }catch(e){reject(e)}
-  }),15000);
+      return data;
+    });
+  },function(e){
+    if(timer)clearTimeout(timer);
+    if(e&&(e.name==="AbortError"))throw rtErr("timeout",0);
+    throw rtErr((e&&e.message)||"erreur réseau",0);
+  });
+}
+function rtAuthSave(a){
+  RT.token=a.idToken;RT.uid=a.uid;
+  try{localStorage.setItem("tdc_rt_auth",JSON.stringify(a))}catch(e){}
+}
+function rtAuthLoad(){
+  try{var a=JSON.parse(localStorage.getItem("tdc_rt_auth")||"null");
+    if(a&&a.idToken&&a.uid&&a.expiresAt>Date.now()+60000){RT.token=a.idToken;RT.uid=a.uid;return a}
+    return a}catch(e){return null}
+}
+function rtSignUp(){
+  return rtFetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+encodeURIComponent(FIREBASE_CONFIG.apiKey),{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({returnSecureToken:true})
+  }).then(function(d){
+    var a={idToken:d.idToken,refreshToken:d.refreshToken,uid:d.localId,
+      expiresAt:Date.now()+((parseInt(d.expiresIn,10)||3600)*1000)};
+    rtAuthSave(a);return a;
+  });
+}
+function rtRefresh(a){
+  if(!a||!a.refreshToken)return Promise.reject(rtErr("no-refresh",0));
+  return rtFetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(FIREBASE_CONFIG.apiKey),{
+    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.refreshToken)
+  }).then(function(d){
+    var na={idToken:d.id_token,refreshToken:d.refresh_token||a.refreshToken,
+      uid:d.user_id||a.uid,expiresAt:Date.now()+((parseInt(d.expires_in,10)||3600)*1000)};
+    rtAuthSave(na);return na;
+  });
+}
+function rtInit(force){
+  if(!rtConfigured())return Promise.reject(rtErr("config",0));
+  if(RT.ready&&!force)return RT.ready;
+  RT.ready=(function(){
+    var a=force?null:rtAuthLoad();
+    if(a&&a.idToken&&a.expiresAt>Date.now()+60000)return Promise.resolve(a);
+    if(a&&a.refreshToken)return rtRefresh(a).catch(function(){return rtSignUp()});
+    return rtSignUp();
+  })();
   RT.ready.catch(function(){RT.ready=null});
   return RT.ready;
 }
+/* --- Conversion valeurs JS <-> champs Firestore REST --- */
+function rtEnc(v){
+  if(v===null||v===undefined)return{nullValue:null};
+  if(typeof v==="boolean")return{booleanValue:v};
+  if(typeof v==="number"){
+    if(!isFinite(v))return{doubleValue:0};
+    return (Math.floor(v)===v&&Math.abs(v)<9007199254740991)?{integerValue:String(v)}:{doubleValue:v};
+  }
+  if(typeof v==="string")return{stringValue:v};
+  if(v instanceof Date)return{timestampValue:v.toISOString()};
+  if(Array.isArray(v))return{arrayValue:{values:v.map(rtEnc)}};
+  var f={};Object.keys(v).forEach(function(k){f[k]=rtEnc(v[k])});
+  return{mapValue:{fields:f}};
+}
+function rtDec(f){
+  if(!f||typeof f!=="object")return null;
+  if("stringValue" in f)return f.stringValue;
+  if("booleanValue" in f)return !!f.booleanValue;
+  if("integerValue" in f)return parseInt(f.integerValue,10)||0;
+  if("doubleValue" in f)return Number(f.doubleValue)||0;
+  if("timestampValue" in f)return f.timestampValue;
+  if("nullValue" in f)return null;
+  if("arrayValue" in f)return ((f.arrayValue&&f.arrayValue.values)||[]).map(rtDec);
+  if("mapValue" in f){
+    var o={},fields=(f.mapValue&&f.mapValue.fields)||{};
+    Object.keys(fields).forEach(function(k){o[k]=rtDec(fields[k])});
+    return o;
+  }
+  return null;
+}
+function rtDocUrl(code){
+  return "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(FIREBASE_CONFIG.projectId)+
+    "/databases/(default)/documents/sharedLists/"+encodeURIComponent(code);
+}
+function rtReq(method,code,body,query,retried){
+  return rtInit().then(function(){
+    var url=rtDocUrl(code)+(query?("?"+query):"");
+    var opts={method:method,headers:{"Authorization":"Bearer "+RT.token}};
+    if(body!==undefined){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(body)}
+    return rtFetch(url,opts);
+  }).catch(function(e){
+    if(e&&e.status===401&&!retried){
+      RT.ready=null;RT.token=null;
+      try{localStorage.removeItem("tdc_rt_auth")}catch(x){}
+      return rtInit(true).then(function(){return rtReq(method,code,body,query,true)});
+    }
+    throw e;
+  });
+}
+function rtGetDoc(code){
+  return rtReq("GET",code).then(function(d){
+    var o={},fields=(d&&d.fields)||{};
+    Object.keys(fields).forEach(function(k){o[k]=rtDec(fields[k])});
+    return o;
+  });
+}
+function rtPatchDoc(code,data,masks,extraQuery){
+  var q=(masks||Object.keys(data)).map(function(m){
+    return "updateMask.fieldPaths="+encodeURIComponent(m)}).join("&");
+  if(extraQuery)q+=(q?"&":"")+extraQuery;
+  var fields={};Object.keys(data).forEach(function(k){fields[k]=rtEnc(data[k])});
+  return rtReq("PATCH",code,{fields:fields},q);
+}
 function rtFail(e){
-  if(e&&e.message==="timeout")rtSay("⏱️ Le partage temps réel met trop de temps à répondre. Vérifie ta connexion internet, puis réessaie. L'appli continue en local.");
-  else if(e&&e.message==="config")rtSay("⏳ Partage temps réel en attente de configuration Firebase. L'appli continue en local.");
+  if(e&&e.code==="timeout")rtSay("⏱️ Le partage temps réel met trop de temps à répondre. Vérifie ta connexion internet, puis réessaie. L'appli continue en local.");
+  else if(e&&e.code==="config")rtSay("⏳ Partage temps réel en attente de configuration Firebase. L'appli continue en local.");
   else if(!navigator.onLine)rtSay("📴 Hors ligne : tes modifications restent sur le téléphone et se synchroniseront au retour du réseau.");
-  else rtSay("⚠️ Partage temps réel indisponible pour le moment ("+((e&&e.code)||"erreur réseau")+"). L'appli continue en local.");
+  else rtSay("⚠️ Partage temps réel indisponible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). L'appli continue en local.");
 }
 function cleanItems(items){return (items||[]).map(function(i){return{n:String(i.n||""),p:Number(i.p)||0,c:String(i.c||"Autres"),done:!!i.done,by:String(i.by||""),doneBy:String(i.doneBy||"")}}).filter(function(i){return i.n})}
 function rtPayload(l){var m={};if(RT.uid)m[RT.uid]=myPseudo();
   return{name:l.name||"Liste de courses",date:l.date||"",store:l.store||"",items:cleanItems(l.items),
-  members:m,updatedBy:RT.uid||"",updatedByPseudo:myPseudo(),
-  updatedAt:firebase.firestore.FieldValue.serverTimestamp()}}
+  members:m,updatedBy:RT.uid||"",updatedByPseudo:myPseudo(),updatedAt:new Date()}}
+function rtMasks(){var m=["name","date","store","items","updatedBy","updatedByPseudo","updatedAt"];
+  if(RT.uid)m.push("members."+RT.uid);return m}
 function rtCode(){var a="ABCDEFGHJKMNPQRSTUVWXYZ23456789",c="";for(var i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function rtShare(){
   var l=S.lists[S.cur];if(!l)return;
@@ -237,15 +336,22 @@ function rtShare(){
   rtInit().then(function(){
     var tries=0;
     function attempt(){
-      var code=rtCode(),ref=RT.db.collection("sharedLists").doc(code);
-      rtTimeout(ref.get({source:"server"}),15000).then(function(snap){
-        if(snap.exists&&++tries<8)return attempt();
+      var code=rtCode();
+      rtGetDoc(code).then(function(){
+        if(++tries<8)return attempt();
+        rtFail(rtErr("code-collision",0));
+      },function(e){
+        if(!e||e.status!==404){rtFail(e);return}
         var data=rtPayload(l);data.owner=RT.uid;data.ownerPseudo=myPseudo();
-        data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
-        return rtTimeout(ref.set(data),20000).then(function(){
-          l.rtId=code;save();rtSubscribe(l);rtSay("✅ Partage temps réel actif ! Donne le code "+code+" à ton ami.");ren();
+        data.createdAt=new Date();
+        rtPatchDoc(code,data,Object.keys(data),"currentDocument.exists=false").then(function(){
+          l.rtId=code;save();rtSubscribe(l);
+          rtSay("✅ Partage temps réel actif ! Donne le code "+code+" à ton ami.");ren();
+        }).catch(function(e2){
+          if(e2&&e2.status===409&&++tries<8)return attempt();
+          rtFail(e2);
         });
-      }).catch(rtFail);
+      });
     }
     attempt();
   }).catch(rtFail);
@@ -258,44 +364,84 @@ function rtJoin(){
   if(existing){S.sheet=null;rtSubscribe(existing);openL(S.lists.indexOf(existing));return}
   rtSay("Recherche de la liste "+code+"…");
   rtInit().then(function(){
-    var ref=RT.db.collection("sharedLists").doc(code);
-    rtTimeout(ref.get({source:"server"}),15000).then(function(snap){
-      if(!snap.exists){rtSay("❌ Aucune liste trouvée avec le code "+code+". Vérifie le code et réessaie.");return}
-      var d=snap.data()||{};
-      var l={name:d.name||"Liste partagée",date:d.date||"",store:d.store||"",items:cleanItems(d.items),rtId:code};
+    return rtGetDoc(code).then(function(d){
+      var l={name:d.name||"Liste partagée",date:d.date||"",store:d.store||"",
+        items:cleanItems(d.items),rtId:code};
       S.lists.unshift(l);S.sheet=null;save();
       var m={};m[RT.uid]=myPseudo();
-      ref.set({members:m,updatedBy:RT.uid,updatedByPseudo:myPseudo()},{merge:true}).catch(function(){});
+      var masks=["updatedBy","updatedByPseudo","updatedAt"];
+      if(RT.uid)masks.push("members."+RT.uid);
+      rtPatchDoc(code,{members:m,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},masks)
+        .catch(function(){});
       rtSubscribe(l);openL(0);
-    }).catch(rtFail);
+    },function(e){
+      if(e&&e.status===404)rtSay("❌ Aucune liste trouvée avec le code "+code+". Vérifie le code et réessaie.");
+      else rtFail(e);
+    });
   }).catch(rtFail);
+}
+function rtApplyRemote(l,d){
+  var remote={name:d.name||l.name,date:d.date||"",store:d.store||"",items:cleanItems(d.items)};
+  var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items)};
+  if(JSON.stringify(remote)===JSON.stringify(local))return;
+  l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
+  save();
+  var y=window.scrollY,active=document.activeElement,aid=active&&active.id;
+  ren();window.scrollTo(0,y);
+  if(aid==="sq"){var e=document.getElementById("sq");if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
+}
+function rtPoll(code){
+  var sub=RT.subs[code];if(!sub||sub.busy)return;
+  if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible")return;
+  if(RT.pending[code]>0||RT.timers[code])return;
+  sub.busy=true;
+  rtGetDoc(code).then(function(d){
+    sub.busy=false;
+    if(RT.subs[code]!==sub)return;
+    if(RT.pending[code]>0||RT.timers[code])return;
+    rtApplyRemote(sub.list,d);
+  },function(e){
+    sub.busy=false;
+    if(e&&e.status===404){rtUnsub(sub.list);
+      rtSay("⚠️ La liste partagée "+code+" n'existe plus sur le serveur. Elle reste sur ton téléphone en local.")}
+    /* autres erreurs : réessai silencieux au prochain cycle */
+  });
 }
 function rtSubscribe(l){
   if(!l||!l.rtId||RT.subs[l.rtId])return;
+  if(!rtConfigured())return;
+  var sub={list:l,busy:false,timer:null};
+  RT.subs[l.rtId]=sub;
   rtInit().then(function(){
-    if(RT.subs[l.rtId])return;
-    RT.subs[l.rtId]=RT.db.collection("sharedLists").doc(l.rtId).onSnapshot(function(snap){
-      if(!snap.exists||snap.metadata.hasPendingWrites)return;
-      var d=snap.data()||{};
-      var remote={name:d.name||l.name,date:d.date||"",store:d.store||"",items:cleanItems(d.items)};
-      var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items)};
-      if(JSON.stringify(remote)===JSON.stringify(local))return;
-      l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
-      save();
-      var y=window.scrollY,active=document.activeElement,aid=active&&active.id;
-      ren();window.scrollTo(0,y);
-      if(aid==="sq"){var e=document.getElementById("sq");if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
-    },function(e){rtFail(e)});
-  }).catch(function(){/* repli local silencieux au démarrage */});
+    if(RT.subs[l.rtId]!==sub)return;
+    rtPoll(l.rtId);
+    sub.timer=setInterval(function(){rtPoll(l.rtId)},3000);
+  }).catch(function(){
+    if(RT.subs[l.rtId]===sub)delete RT.subs[l.rtId];
+    /* repli local silencieux au démarrage */
+  });
 }
-function rtUnsub(l){if(l&&l.rtId&&RT.subs[l.rtId]){try{RT.subs[l.rtId]()}catch(e){}delete RT.subs[l.rtId]}}
+function rtUnsub(l){
+  if(!l||!l.rtId)return;
+  var sub=RT.subs[l.rtId];
+  if(sub){if(sub.timer)clearInterval(sub.timer);delete RT.subs[l.rtId]}
+  if(RT.timers[l.rtId]){clearTimeout(RT.timers[l.rtId]);delete RT.timers[l.rtId]}
+}
 function rtPush(l){
   if(!l||!l.rtId||!rtConfigured())return;
-  clearTimeout(RT.timers[l.rtId]);
-  RT.timers[l.rtId]=setTimeout(function(){
+  var code=l.rtId;
+  clearTimeout(RT.timers[code]);
+  RT.timers[code]=setTimeout(function(){
+    delete RT.timers[code];
+    RT.pending[code]=(RT.pending[code]||0)+1;
     rtInit().then(function(){
-      return RT.db.collection("sharedLists").doc(l.rtId).set(rtPayload(l),{merge:true});
-    }).catch(rtFail);
+      return rtPatchDoc(code,rtPayload(l),rtMasks());
+    }).then(function(){
+      RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
+    },function(e){
+      RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
+      rtFail(e);
+    });
   },400);
 }
 function rtBoot(){if(!rtConfigured())return;S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
@@ -304,6 +450,7 @@ function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
   try{navigator.clipboard.writeText(l.rtId).then(done).catch(function(){rtSay("Ton code ami : "+l.rtId)})}
   catch(e){rtSay("Ton code ami : "+l.rtId)}}
 window.addEventListener("online",function(){rtBoot()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")Object.keys(RT.subs).forEach(rtPoll)});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
 ren();rtBoot();
 </script></body></html>
