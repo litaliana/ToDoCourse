@@ -14,7 +14,7 @@ jobs:
 
       - name: Décompresser le projet
         run: |
-          if [ -f ToDoCourse-github.zip ]; then unzip -o ToDoCourse-github.zip -x ".github/*"; fi
+          if [ -f ToDoCourse-github.zip ]; then unzip -o ToDoCourse-github.zip -x ".github/*" "www/index.html" "package.json" "README.md"; fi
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
