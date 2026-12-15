@@ -39,7 +39,34 @@ label{font-size:.85rem;color:var(--mut)}
 .x{color:#f87171;background:none;border:0;font-size:1.1rem;cursor:pointer}
 .tabs{display:flex;gap:8px;margin:8px 0}.tabs .chip{flex:1;text-align:center}
 .center{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
-.foot{text-align:center;color:var(--mut);font-size:.9rem;margin:28px 0 8px}textarea{width:100%;height:120px;background:var(--card2);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:12px;font-size:.85rem;margin:6px 0 12px;resize:none;outline:none;font-family:monospace}.up{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pr),#7c3aed);color:#fff;font-size:1.4rem;font-weight:700;cursor:pointer;box-shadow:0 8px 24px #8b5cf666;z-index:8;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}.up.show{opacity:1;pointer-events:auto;transform:none}.rt{display:inline-block;background:#3b0764;border:1px solid var(--pr);color:#e9d5ff;border-radius:99px;padding:2px 9px;font-size:.78rem;font-weight:700}.code{font-size:1.7rem;letter-spacing:.22em;text-align:center;font-weight:800;color:var(--pr2);margin:10px 0}.warn{background:#2a1a12;border:1px solid #92400e;color:#fde68a;border-radius:14px;padding:12px;margin:10px 0;font-size:.9rem}.by{font-size:.75rem;color:var(--mut)}
+.foot{text-align:center;color:var(--mut);font-size:.9rem;margin:28px 0 8px}textarea{width:100%;height:120px;background:var(--card2);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:12px;font-size:.85rem;margin:6px 0 12px;resize:none;outline:none;font-family:monospace}.up{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pr),#7c3aed);color:#fff;font-size:1.4rem;font-weight:700;cursor:pointer;box-shadow:0 8px 24px #8b5cf666;z-index:8;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}.up.show{opacity:1;pointer-events:auto;transform:none}.rt{display:inline-block;background:#3b0764;border:1px solid var(--pr);color:#e9d5ff;border-radius:99px;padding:2px 9px;font-size:.78rem;font-weight:700}.code{font-size:1.7rem;letter-spacing:.22em;text-align:center;font-weight:800;color:var(--pr2);margin:10px 0}.warn{background:#2a1a12;border:1px solid #92400e;color:#fde68a;border-radius:14px;padding:12px;margin:10px 0;font-size:.9rem}.by{font-size:.75rem;color:var(--mut)}.badge{display:inline-block;background:#3b0764;border:1px solid var(--pr);color:#e9d5ff;border-radius:99px;padding:1px 8px;font-size:.72rem;font-weight:700;margin-left:6px}.badge.me{background:var(--card2);color:var(--pr2)}.memb{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd)}.memb:last-child{border-bottom:0}.memb .av{width:36px;height:36px;font-size:1.15rem}.kick{margin-left:auto;background:none;border:1px solid #f87171;color:#f87171;border-radius:10px;padding:6px 10px;font-size:.8rem;cursor:pointer;flex:none}.readmit{margin-left:auto;background:none;border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:6px 10px;font-size:.8rem;cursor:pointer;flex:none}
+/* v1.5 design refresh */
+body{background:radial-gradient(900px 500px at 50% -10%,#2a1650 0%,var(--bg) 55%) fixed,var(--bg)}
+#app{animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes sheetup{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet{animation:sheetup .22s ease;border-radius:28px 28px 0 0}
+.card{border-radius:20px;background:linear-gradient(180deg,#1b1530,#151022);box-shadow:0 8px 24px #00000055;transition:transform .15s ease,border-color .15s ease}
+.btn{border-radius:16px;box-shadow:0 6px 18px #7c3aed44;transition:transform .12s ease,filter .12s ease}
+.btn:active{transform:scale(.98);filter:brightness(1.12)}
+.btn.sec{box-shadow:none}
+.chip{transition:all .15s ease;padding:9px 15px}
+.chip.on{box-shadow:0 4px 14px #8b5cf655}
+.it{border-radius:16px;transition:background .15s ease,border-color .15s ease,transform .12s ease}
+.it:active{transform:scale(.995)}
+.it.on{background:linear-gradient(180deg,#2a1c4d,#211740)}
+.cb{border-radius:9px;transition:all .15s ease}
+input,textarea{border-radius:14px;transition:border-color .15s ease,box-shadow .15s ease}
+input:focus,textarea:focus{box-shadow:0 0 0 3px #8b5cf633}
+.hd{padding:14px 6px}
+.bar{height:8px}
+.bar i{transition:width .3s ease}
+.av{box-shadow:0 4px 14px #8b5cf644}
+.qty{display:inline-flex;align-items:center;gap:2px;background:var(--card2);border:1px solid var(--bd);border-radius:99px;padding:2px;flex:none}
+.qty button{width:28px;height:28px;border-radius:50%;border:0;background:#2a2145;color:var(--tx);font-size:1rem;font-weight:700;cursor:pointer;line-height:1}
+.qty button:active{background:var(--pr)}
+.qty b{min-width:34px;text-align:center;font-size:.9rem}
+.upd{background:linear-gradient(135deg,#3b0764,#1e1040);border:1px solid var(--pr);border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 8px 24px #8b5cf633}
 </style></head><body><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 /* ============================================================
@@ -59,6 +86,15 @@ var FIREBASE_CONFIG={
   messagingSenderId:"510283736362",
   appId:"1:510283736362:web:9fc88c3b13c0df5dceea53"
 };
+/* ============================================================
+   CONNEXION GOOGLE — À BRANCHER PAR NIKIE (console Firebase)
+   Colle ici l'identifiant client Web OAuth créé par Firebase
+   quand le fournisseur Google est activé dans Authentication
+   (format : xxxxx.apps.googleusercontent.com).
+   Tant qu'il est vide, l'appli reste en invité anonyme et
+   affiche « Connexion Google bientôt disponible ».
+   ============================================================ */
+var GOOGLE_WEB_CLIENT_ID="510283736362-fvuuq74gt35qip72ie090kotbctoflbu.apps.googleusercontent.com";
 var RAW={"🍎 Fruits":"Pommes:2.5,Bananes:1.9,Oranges:2.2,Citrons:2.5,Fraises:3.5,Raisin:3.9,Poires:2.8,Kiwis:3.2,Avocats:1.5,Ananas:2.5",
 "🥕 Légumes":"Tomates:2.8,Carottes:1.4,Pommes de terre:1.8,Oignons:1.6,Ail:0.8,Courgettes:2.4,Salade:1.2,Poivrons:3,Champignons:2.5,Brocoli:2",
 "🥩 Viandes":"Poulet:6.5,Steak haché:4.5,Jambon:2.8,Lardons:2.2,Saucisses:3.5,Dinde:6,Bœuf:9,Porc:6",
@@ -78,14 +114,21 @@ var RAW={"🍎 Fruits":"Pommes:2.5,Bananes:1.9,Oranges:2.2,Citrons:2.5,Fraises:3
 var CAT={};Object.keys(RAW).forEach(function(k){CAT[k]=RAW[k].split(",").map(function(x){var j=x.lastIndexOf(":");return[x.slice(0,j),parseFloat(x.slice(j+1))]})});
 var STORES=["Aldi","Lidl","Carrefour","Leclerc","Auchan","Intermarché","Monoprix"];
 var AV=["🦊","🐼","🦄","🐙","🐱","🐶","🦁","🐸","🌸","⚡","🚀","👾"];
-var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:""};
+var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:""};
 try{var r=localStorage.getItem("tdc");if(r){var o=JSON.parse(r);S.profile=o.profile;S.lists=o.lists||[];S.arch=o.arch||[]}}catch(e){}
+try{S.account=JSON.parse(localStorage.getItem("tdc_account")||"null")}catch(e){}
 function logo(z){return '<svg width="'+z+'" height="'+z+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241447"/><stop offset="1" stop-color="#09070f"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".55"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient><linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="270" r="230" fill="url(#gl)"/><path d="M180 200V184A76 64 0 0 1 332 184V200" fill="none" stroke="#ede9fe" stroke-width="20" stroke-linecap="round"/><polygon points="171,226 341,226 364,380 148,380" fill="url(#bag)" stroke="url(#bag)" stroke-width="60" stroke-linejoin="round"/><line x1="160" y1="240" x2="352" y2="240" stroke="#fff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/><polyline points="204,318 242,356 312,280" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M398 128L405 150L427 157L405 164L398 186L391 164L369 157L391 150Z" fill="#f5f3ff"/></svg>'}
-function save(){try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch}))}catch(e){}}
+function save(){try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch}));
+localStorage.setItem("tdc_local_updated",String(Date.now()))}catch(e){}
+if(typeof cloudQueue==="function")cloudQueue()}
 function $(s){return document.querySelector(s)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function mo(n){return n.toFixed(2).replace(".",",")+" €"}
-function tot(l){return l.items.reduce(function(a,i){return a+(i.p||0)},0)}
+function qty(i){var q=parseInt(i&&i.q,10);if(!q||q<1)q=1;if(q>50)q=50;return q}
+function tot(l){return l.items.reduce(function(a,i){return a+(i.p||0)*qty(i)},0)}
+function qtyCtl(j,q){return '<span class="qty" onclick="event.stopPropagation()"><button aria-label="Moins" onclick="setQty('+j+',-1)">−</button><b>×'+q+'</b><button aria-label="Plus" onclick="setQty('+j+',1)">+</button></span>'}
+function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Math.min(50,Math.max(1,qty(it)+d));save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
+function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
 function avh(a){return a&&a.indexOf("data:")==0?'<img src="'+a+'" alt="">':esc(a||"🙂")}
 function ren(){var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"")}
 function onb(){var t=S.tmp;var up=t.av&&t.av.indexOf("data:")==0;return '<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>'+
@@ -98,7 +141,7 @@ function keep(){var p=$("#ps"),b=$("#bu");if(p)S.tmp.ps=p.value;if(b)S.tmp.bu=b.
 function pickAv(a){keep();S.tmp.av=a;ren()}
 function upl(inp){var f=inp.files[0];if(!f)return;keep();var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);S.tmp.av=c.toDataURL("image/jpeg",.8);ren()};im.src=rd.result};rd.readAsDataURL(f)}
 function startP(){keep();var p=(S.tmp.ps||"").trim();if(!p){$("#ps").style.borderColor="#f87171";return}
-S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot()}
+S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot();setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
 function prog(l){return[l.items.filter(function(i){return i.done}).length,l.items.length]}
 function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh(p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">Profil</button></div>';
 if(p.bu)h+='<div class="card row sp"><span class="mut">Budget hebdo</span><b>'+p.bu+' €</b></div>';
@@ -106,23 +149,28 @@ h+='<div class="row sp"><h1 class="logo">Mes listes</h1><button class="btn sec s
 if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">📝</div><p class="mut">Aucune liste pour le moment.<br>Crée ta première liste de courses !</p></div>';
 S.lists.forEach(function(l,i){var pr=prog(l);var pc=pr[1]?pr[0]/pr[1]*100:0;
 h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();delL('+i+')">'+(l.ask?"Confirmer ?":"🗑")+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
-h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste en temps réel (code ami)</button><button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'imp\';ren()">📥 Importer une liste partagée (ancien code)</button>';return h+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
+h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste en temps réel (code ami)</button>';return h+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
 function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av};S.profile=null;ren()}
 function newL(){S.tmp={name:"",date:"",store:"",custom:""};S.sheet="new";ren()}
 function editL(){var l=S.lists[S.cur],c=STORES.indexOf(l.store)<0?l.store||"":"";S.tmp={name:l.name,date:l.date||"",store:c?"":l.store||"",custom:c};S.sheet="edit";ren()}
 function sheet(){var t=S.tmp;
 if(S.sheet=="new"||S.sheet=="edit")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><h1>'+(S.sheet=="new"?"Nouvelle liste":"Modifier la liste")+'</h1><label>Nom de la liste *</label><input id="ln" placeholder="ex : Courses de la semaine" value="'+esc(t.name)+'"><label>Date (facultatif)</label><input id="ld" type="date" value="'+esc(t.date)+'"><label>Magasin</label><div class="chips">'+STORES.map(function(s){return '<button class="chip '+(t.store==s?"on":"")+'" onclick="pickS(\''+s+'\')">'+s+'</button>'}).join("")+'</div><input id="lc" placeholder="Autre magasin…" value="'+esc(t.custom)+'"><button class="btn" onclick="createL()">'+(S.sheet=="new"?"Créer la liste":"Enregistrer")+'</button></div></div>';
 if(S.sheet=="share"){var l=S.lists[S.cur];var cd=mkcode(l);var rt="";
-if(!rtConfigured())rt='<div class="warn">⏳ <b>Partage temps réel en attente de configuration.</b><br>La configuration Firebase n\'est pas encore branchée dans l\'appli. En attendant, tu peux partager avec l\'ancien code ci-dessous, et tout le reste fonctionne en local comme avant.</div>';
-else if(l.rtId)rt='<p class="mut">👥 <b>Partage temps réel actif.</b> Donne ce code à ton ami : il le saisit dans « Rejoindre une liste en temps réel ». Ensuite, ajouts et coches se synchronisent en direct.</p><div class="code">'+esc(l.rtId)+'</div><button class="btn" onclick="cpyRt()">📋 Copier le code ami</button>';
+if(!rtConfigured())rt='<div class="warn">⏳ <b>Partage temps réel en attente de configuration.</b><br>La configuration Firebase n\'est pas encore branchée dans l\'appli. Tout le reste fonctionne en local comme avant.</div>';
+else if(l.rtId)rt='<p class="mut">👥 <b>Partage temps réel actif.</b> Donne ce code à ton ami : il le saisit dans « Rejoindre une liste en temps réel ». Ensuite, ajouts et coches se synchronisent en direct.</p><div class="code">'+esc(l.rtId)+'</div><button class="btn" onclick="cpyRt()">📋 Copier le code ami</button>'+membersHtml(l,true);
 else rt='<p class="mut">👥 Active le partage temps réel : un code ami sera créé, et ton ami verra en direct les produits ajoutés et cochés.</p><button class="btn" onclick="rtShare()">👥 Activer le partage temps réel</button>';
-return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Partager la liste</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div>'+rt+'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p><hr style="border-color:var(--bd)"><p class="mut"><b>Ancien partage par code</b> (copie unique, sans temps réel) : ton ami le colle dans « Importer une liste partagée ».</p><textarea id="sc" readonly onclick="this.select()">'+cd+'</textarea><div class="row"><button class="btn sec" onclick="cpy()">📋 Copier</button><button class="btn sec" onclick="shr()">📤 Envoyer</button></div><p class="mut" id="sm"></p></div></div>'}
-if(S.sheet=="join")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Rejoindre en temps réel</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div>'+(rtConfigured()?'<p class="mut">Saisis le code ami reçu (6 caractères). La liste se synchronisera en direct avec ton ami.</p><input id="jc" maxlength="12" placeholder="ex : K7P2QX" style="text-transform:uppercase;text-align:center;font-size:1.2rem;letter-spacing:.15em"><button class="btn" onclick="rtJoin()">👥 Rejoindre la liste</button>':'<div class="warn">⏳ <b>Partage temps réel en attente de configuration.</b><br>La configuration Firebase n\'est pas encore branchée dans l\'appli. Tu peux quand même importer une liste avec l\'ancien code depuis l\'accueil.</div>')+'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p></div></div>';
+return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Partager la liste</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div>'+rt+'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p></div></div>'}
+if(S.sheet=="join")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Rejoindre en temps réel</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div>'+(rtConfigured()?'<p class="mut">Saisis le code ami reçu (6 caractères). La liste se synchronisera en direct avec ton ami.</p><input id="jc" maxlength="12" placeholder="ex : K7P2QX" style="text-transform:uppercase;text-align:center;font-size:1.2rem;letter-spacing:.15em"><button class="btn" onclick="rtJoin()">👥 Rejoindre la liste</button>':'<div class="warn">⏳ <b>Partage temps réel en attente de configuration.</b><br>La configuration Firebase n\'est pas encore branchée dans l\'appli.</div>')+'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p></div></div>';
+if(S.sheet=="valid"){var l=S.lists[S.cur];var shared=!!(l&&l.rtId);var admin=shared&&rtIsAdmin(l);
+return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><h1>✅ Valider la liste ?</h1><p>« '+esc(l?l.name:"")+' » sera rangée dans <b>tes archives</b> avec sa date de validation, ses quantités et son total. Tu pourras la consulter et la réutiliser depuis l\'écran Archives.</p>'
++(shared?'<div class="warn">👥 <b>Liste partagée :</b> la validation ne concerne que toi'+(admin?' (même en tant qu\'administrateur)':'')+'. Les autres membres gardent la liste active tant qu\'ils ne la valident pas eux-mêmes ; rien n\'est supprimé pour eux.</div>':"")
++'<button class="btn" onclick="valid()">✅ Oui, valider → Archives</button><button class="btn sec" style="margin-top:8px" onclick="S.sheet=null;ren()">Annuler</button></div></div>'}
+if(S.sheet=="notice")return '<div class="mask"><div class="sheet"><h1>🚫 Liste partagée</h1><p>'+esc(S.notice)+'</p><button class="btn" onclick="S.sheet=null;S.notice=\'\';ren()">J\'ai compris</button></div></div>';
 if(S.sheet=="imp")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Importer une liste</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div><p class="mut">Colle le code reçu d’un ami.</p><textarea id="ic" placeholder="TDC1:..."></textarea><button class="btn" onclick="doImp()">Importer</button><p class="mut" id="im"></p></div></div>';
 if(S.sheet=="det"){var l=S.det;var by={};l.items.forEach(function(i){var c=i.c||"Autres";(by[c]=by[c]||[]).push(i)});
 var h='<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>'+esc(l.name)+'</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+(l.vdate?' · ✅ validée le '+esc(l.vdate):'')+'</div><p class="mut">Vue complète (lecture seule)</p>';
 if(!l.items.length)h+='<div class="card mut">Liste vide.</div>';
-Object.keys(by).forEach(function(c){h+='<div style="margin-top:12px;color:var(--pr2);font-weight:700">'+esc(c)+'</div>'+by[c].map(function(i){return '<div class="ro"><span>'+(i.done?"✅ ":"⬜ ")+esc(i.n)+byline(i)+'</span><span class="pr">'+(i.p?mo(i.p):"—")+'</span></div>'}).join("")});
+Object.keys(by).forEach(function(c){h+='<div style="margin-top:12px;color:var(--pr2);font-weight:700">'+esc(c)+'</div>'+by[c].map(function(i){return '<div class="ro"><span>'+(i.done?"✅ ":"⬜ ")+esc(i.n)+(qty(i)>1?' <b>×'+qty(i)+'</b>':"")+byline(i)+'</span><span class="pr">'+(i.p?mo(i.p*qty(i)):"—")+'</span></div>'}).join("")});
 return h+'<div class="card row sp" style="margin-top:14px"><b>Total estimé</b><b>'+mo(tot(l))+'</b></div></div></div>'}
 return ""}
 function kn(){var a=$("#ln"),b=$("#ld"),c=$("#lc");if(a)S.tmp.name=a.value;if(b)S.tmp.date=b.value;if(c)S.tmp.custom=c.value}
@@ -139,34 +187,39 @@ function has(l,n){return l.items.some(function(i){return i.n==n})}
 function list(){var l=S.lists[S.cur],q=S.q.toLowerCase().trim();var pr=prog(l);var bu=S.profile.bu;
 var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div></div><button class="back" onclick="editL()" title="Modifier">✏️</button></div>';
 h+='<div class="card row sp"><div><div class="mut">Total estimé</div><b style="font-size:1.2rem">'+mo(tot(l))+'</b>'+(bu?'<div class="mut">Budget : '+bu+' €</div>':'')+'</div><div class="row"><button class="btn sec sm" onclick="S.sheet=\'share\';ren()">🔗 Partager</button><button class="btn sm" onclick="det(S.lists[S.cur])">📋 Détails</button></div></div>';
-if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>';else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>';
+if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>';
 h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="S.tab=\'cat\';ren()">Catalogue</button><button class="chip '+(S.tab=="my"?"on":"")+'" onclick="S.tab=\'my\';ren()">Ma liste ('+pr[1]+')</button></div>';
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
-l.items.forEach(function(it,j){h+='<div class="it '+(it.done?"done":"")+'" onclick="chk('+j+')"><div class="cb">'+(it.done?"✓":"")+'</div><span class="n" style="flex:1">'+esc(it.n)+byline(it)+'</span><span class="pr">'+(it.p?mo(it.p):"")+'</span><button class="x" onclick="event.stopPropagation();rm('+j+')">✕</button></div>'});
+l.items.forEach(function(it,j){h+='<div class="it '+(it.done?"done":"")+'" onclick="chk('+j+')"><div class="cb">'+(it.done?"✓":"")+'</div><span class="n" style="flex:1;min-width:0">'+esc(it.n)+byline(it)+(qty(it)>1&&it.p?'<div class="by">'+mo(it.p)+' / pièce</div>':"")+'</span>'+qtyCtl(j,qty(it))+'<span class="pr">'+(it.p?mo(it.p*qty(it)):"")+'</span><button class="x" title="Retirer complètement" onclick="event.stopPropagation();rm('+j+')">✕</button></div>'});
 h+='<div class="card row sp"><span class="mut">Cochés</span><b>'+pr[0]+' / '+pr[1]+'</b></div>';
-if(l.items.length)h+='<button class="btn" onclick="valid()">✅ Valider la liste (archiver)</button>';
+if(l.items.length)h+='<button class="btn" onclick="askValid()">✅ Valider la liste → Archives</button><p class="mut" style="text-align:center">La liste validée part dans tes archives, tu pourras la réutiliser.</p>';
 return h}
 h+='<input id="sq" placeholder="🔍 Rechercher un produit…" value="'+esc(S.q)+'" oninput="srch(this.value)">';
 Object.keys(CAT).forEach(function(c){var ps=CAT[c].filter(function(p){return !q||p[0].toLowerCase().indexOf(q)>-1});if(!ps.length)return;
 var op=q||S.open[c];var nb=CAT[c].filter(function(p){return has(l,p[0])}).length;
 h+='<div class="hd" onclick="tgc(this.dataset.c)" data-c="'+esc(c)+'"><span><span class="ar '+(op?"o":"")+'">▶</span>'+esc(c)+'</span><small>'+(nb?nb+" sélectionné"+(nb>1?"s":"")+" · ":"")+ps.length+'</small></div>';
-if(op)h+=ps.map(function(p){var on=has(l,p[0]);return '<div class="it '+(on?"on":"")+'" data-n="'+esc(p[0])+'" data-p="'+p[1]+'" data-c="'+esc(c)+'" onclick="tog(this)"><div class="cb">'+(on?"✓":"")+'</div><span style="flex:1">'+esc(p[0])+'</span><span class="pr">≈ '+mo(p[1])+'</span></div>'}).join("")});
+if(op)h+=ps.map(function(p){var ex=null,ej=-1;l.items.forEach(function(i,j){if(i.n==p[0]){ex=i;ej=j}});var on=!!ex;
+return '<div class="it '+(on?"on":"")+'" data-n="'+esc(p[0])+'" data-p="'+p[1]+'" data-c="'+esc(c)+'" onclick="tog(this)"><div class="cb">'+(on?"✓":"")+'</div><span style="flex:1;min-width:0">'+esc(p[0])+(on&&qty(ex)>1?' <b>×'+qty(ex)+'</b>':"")+'</span>'+(on?qtyCtl(ej,qty(ex)):'<span class="pr">≈ '+mo(p[1])+'</span>')+'</div>'}).join("")});
 if(q&&!has(l,S.q.trim()))h+='<div class="card"><div class="mut">Produit introuvable ? Ajoute-le (prix facultatif)</div><div class="row" style="margin-top:8px"><input id="cp" type="number" inputmode="decimal" placeholder="Prix €" style="margin:0;width:110px"><button class="btn sm" onclick="addC()">＋ Ajouter « '+esc(S.q.trim())+' »</button></div></div>';
 return h}
 function tgc(c){S.open[c]=!S.open[c];var y=window.scrollY;ren();window.scrollTo(0,y)}
 function srch(v){S.q=v;ren();var e=$("#sq");if(e){e.focus();e.setSelectionRange(v.length,v.length)}}
-function tog(el){var n=el.dataset.n,l=S.lists[S.cur],k=-1;l.items.forEach(function(i,j){if(i.n==n)k=j});if(k>-1)l.items.splice(k,1);else l.items.push({n:n,p:parseFloat(el.dataset.p),c:el.dataset.c,done:false,by:myPseudo()});save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
-function addC(){var n=S.q.trim();if(!n)return;var p=parseFloat(($("#cp")||{}).value)||0;S.lists[S.cur].items.push({n:n,p:p,c:"✏️ Mes produits",done:false,by:myPseudo()});S.q="";save();rtPush(S.lists[S.cur]);ren()}
+function tog(el){var n=el.dataset.n,l=S.lists[S.cur],k=-1;l.items.forEach(function(i,j){if(i.n==n)k=j});if(k>-1)return;l.items.push({n:n,p:parseFloat(el.dataset.p),c:el.dataset.c,done:false,q:1,by:myPseudo()});save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
+function addC(){var n=S.q.trim();if(!n)return;var p=parseFloat(($("#cp")||{}).value)||0;S.lists[S.cur].items.push({n:n,p:p,c:"✏️ Mes produits",done:false,q:1,by:myPseudo()});S.q="";save();rtPush(S.lists[S.cur]);ren()}
 function chk(j){var it=S.lists[S.cur].items[j];it.done=!it.done;it.doneBy=it.done?myPseudo():"";save();rtPush(S.lists[S.cur]);ren()}
 function rm(j){S.lists[S.cur].items.splice(j,1);save();rtPush(S.lists[S.cur]);ren()}
-function valid(){var l=S.lists.splice(S.cur,1)[0];rtUnsub(l);delete l.rtId;l.vdate=new Date().toLocaleDateString("fr-FR");l.ask=0;S.arch.unshift(l);save();S.view="arch";ren();window.scrollTo(0,0)}
-function arch(){var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><h1 class="logo" style="margin:0">Archive</h1></div><p class="mut">Tes courses validées.</p>';
+function askValid(){S.sheet="valid";ren()}
+function valid(){var wasShared=!!(S.lists[S.cur]&&S.lists[S.cur].rtId);var l=S.lists.splice(S.cur,1)[0];rtUnsub(l);delete l.rtId;delete l.rtOwner;delete l.rtOwnerPseudo;delete l.rtMembers;delete l.rtBanned;l.vdate=new Date().toLocaleDateString("fr-FR");l.ask=0;S.arch.unshift(l);S.sheet=null;
+S.archMsg="✅ Liste « "+l.name+" » validée et rangée dans les archives"+(wasShared?" (pour toi uniquement : les autres membres gardent la liste active)":"")+".";
+save();S.view="arch";ren();window.scrollTo(0,0)}
+function arch(){var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><h1 class="logo" style="margin:0">Archives ('+S.arch.length+')</h1></div><p class="mut">Tes listes validées, rangées ici avec leur date, leurs quantités et leur total.</p>'
++(S.archMsg?'<div class="upd"><b>'+esc(S.archMsg)+'</b><div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="S.archMsg=\'\';S.view=\'home\';ren()">← Retour à mes listes</button><button class="btn sec sm" onclick="S.archMsg=\'\';ren()">OK</button></div></div>':"");
 if(!S.arch.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">🗂</div><p class="mut">Aucune liste archivée.<br>Valide une liste pour la retrouver ici.</p></div>';
-S.arch.forEach(function(l,i){h+='<div class="card"><div class="row sp"><b>'+esc(l.name)+'</b><button class="x" onclick="delA('+i+')">'+(l.ask?"Confirmer ?":"🗑")+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+' · ✅ '+esc(l.vdate)+'</div><div class="row sp" style="margin-top:8px"><span class="mut">'+l.items.length+' produits · '+mo(tot(l))+'</span><div class="row"><button class="btn sec sm" onclick="det(S.arch['+i+'])">📋 Détails</button><button class="btn sm" onclick="reuse('+i+')">↺ Réutiliser</button></div></div></div>'});
+S.arch.forEach(function(l,i){h+='<div class="card"><div class="row sp"><b>'+esc(l.name)+'</b><button class="x" onclick="delA('+i+')">'+(l.ask?"Confirmer ?":"🗑")+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+' · ✅ validée le '+esc(l.vdate||"")+'</div><div class="row sp" style="margin-top:8px"><span class="mut">'+l.items.length+' produits · '+l.items.reduce(function(a,i){return a+qty(i)},0)+' exemplaires · Total '+mo(tot(l))+'</span><div class="row"><button class="btn sec sm" onclick="det(S.arch['+i+'])">📋 Détails</button><button class="btn sm" onclick="reuse('+i+')">↺ Réutiliser</button></div></div></div>'});
 return h}
 function delA(i){if(S.arch[i].ask){S.arch.splice(i,1);save();ren();return}
 S.arch.forEach(function(l){l.ask=0});S.arch[i].ask=1;ren();setTimeout(function(){if(S.arch[i]){S.arch[i].ask=0;ren()}},2500)}
-function reuse(i){var a=S.arch[i];S.lists.unshift({name:a.name,date:"",store:a.store,items:a.items.map(function(x){return{n:x.n,p:x.p,c:x.c,done:false}})});save();openL(0)}
+function reuse(i){var a=S.arch[i];S.lists.unshift({name:a.name,date:"",store:a.store,items:a.items.map(function(x){return{n:x.n,p:x.p,c:x.c,done:false,q:qty(x)}})});save();openL(0)}
 function mkcode(l){var o={n:l.name,d:l.date||"",s:l.store||"",i:l.items.map(function(x){return[x.n,x.p||0,x.c||""]})};S.code="TDC1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));return S.code}
 function cpy(){var t=$("#sc"),ok=false;t.select();try{ok=document.execCommand("copy")}catch(e){}try{navigator.clipboard.writeText(S.code)}catch(e){}$("#sm").textContent=ok?"Code copié ✅":"Sélectionne le code et copie-le."}
 function shr(){if(navigator.share){navigator.share({title:"ToDoCourse",text:"Ma liste de courses ToDoCourse :\n"+S.code}).catch(function(){})}else cpy()}
@@ -183,10 +236,106 @@ try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"
    - documents sharedLists/<code> lus/écrits via Firestore REST ;
    - « temps réel » par interrogation légère toutes les 3 s,
      uniquement quand l'appli est visible.
-   Repli propre : sans config ou hors ligne, tout reste local. */
+   Repli propre : sans config ou hors ligne, tout reste local.
+   v1.5 : membres {uid:{pseudo,avatar}} (anciennes valeurs string
+   acceptées), badge admin pour le créateur (owner), exclusion
+   par l'admin via members/banned. Note : les règles Firestore
+   actuelles autorisent tout utilisateur authentifié à mettre à
+   jour le document ; l'exclusion est donc appliquée par l'appli,
+   pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
+var APP_VERSION="1.5";
+var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
+function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
+function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
+function checkUpdate(manual){
+  if(manual){S.updMsg="Vérification…";ren()}
+  fetch(UPDATE_URL+"?t="+Date.now(),{cache:"no-store"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+  }).then(function(d){
+    if(d&&d.version&&verCmp(d.version,APP_VERSION)>0){
+      S.update={version:String(d.version),apkUrl:String(d.apkUrl||""),notes:String(d.notes||"")};
+      S.updMsg="";
+    }else{S.update=null;if(manual)S.updMsg="✅ Tu as la dernière version ("+APP_VERSION+")."}
+    ren();
+  }).catch(function(){if(manual){S.updMsg="⚠️ Vérification impossible pour le moment. Réessaie plus tard.";ren()}});
+}
+function updateHtml(){
+  var h="";
+  if(S.update){
+    h+='<div class="upd"><b>🆕 Nouvelle version '+esc(S.update.version)+' disponible</b>'
+      +(S.update.notes?'<div class="mut" style="margin:4px 0">'+esc(S.update.notes)+'</div>':"");
+    if(isNative()){
+      h+='<div class="mut">Le téléchargement s\'ouvrira dans ton navigateur ; Android te demandera ensuite de confirmer l\'installation, rien ne s\'installe tout seul.</div>'
+        +(S.update.apkUrl?'<button class="btn" style="margin-top:8px" onclick="window.open(\''+esc(S.update.apkUrl)+'\',\'_blank\')">⬇️ Télécharger la mise à jour</button>':"");
+    }else{
+      h+='<div class="mut">Tu utilises la version web/iPhone : recharge la page pour passer à la nouvelle version.</div>'
+        +'<button class="btn" style="margin-top:8px" onclick="location.reload()">↻ Recharger la page</button>';
+    }
+    h+='</div>';
+  }
+  h+='<div class="card row sp"><div><div class="mut">Version installée</div><b>ToDoCourse '+APP_VERSION+'</b>'
+    +(S.updMsg?'<div class="mut">'+esc(S.updMsg)+'</div>':"")
+    +'</div><button class="btn sec sm" onclick="checkUpdate(true)">Vérifier les mises à jour</button></div>';
+  return h;
+}
 function rtConfigured(){var c=FIREBASE_CONFIG;return !!(c&&c.apiKey&&c.projectId&&c.appId&&String(c.apiKey).indexOf("REMPLACER")<0&&String(c.projectId).indexOf("VOTRE")<0)}
 function myPseudo(){return (S.profile&&S.profile.ps)||"Quelqu'un"}
+var RT_AV_MAX=60000;
+function cleanAvatar(a){
+  a=String(a||"");
+  if(a.indexOf("data:image/")===0)return a.length<=RT_AV_MAX?a:"🙂";
+  if(a.indexOf("https://")===0&&a.length<=500&&/[<>"']/.test(a)===false)return a;
+  if(a&&a.length<=16&&/[<>"']/.test(a)===false)return a;
+  return "🙂";
+}
+function myAvatar(){var a=S.profile&&S.profile.av;
+  if((!a||a==="🙂")&&S.account&&S.account.photo)return cleanAvatar(S.account.photo);
+  return cleanAvatar(a)}
+function myMember(){return{pseudo:myPseudo(),avatar:myAvatar()}}
+function normMember(v){
+  if(typeof v==="string")return{pseudo:v||"Quelqu'un",avatar:"🙂"};
+  if(v&&typeof v==="object")return{pseudo:String(v.pseudo||"Quelqu'un"),avatar:cleanAvatar(v.avatar)};
+  return{pseudo:"Quelqu'un",avatar:"🙂"};
+}
+function normMembers(m){var o={};if(m&&typeof m==="object")Object.keys(m).forEach(function(u){o[u]=normMember(m[u])});return o}
+function normBanned(b){var o={};if(b&&typeof b==="object")Object.keys(b).forEach(function(u){var v=b[u];o[u]=(typeof v==="string"&&v)?v:(v&&v.pseudo?String(v.pseudo):"Quelqu'un")});return o}
+function rtIsAdmin(l){return !!(l&&RT.uid&&l.rtOwner&&l.rtOwner===RT.uid)}
+function membersHtml(l,inShare){
+  if(!l||!l.rtId)return "";
+  var mem=normMembers(l.rtMembers),ban=normBanned(l.rtBanned),admin=rtIsAdmin(l);
+  var uids=Object.keys(mem).sort(function(a,b){
+    var ra=(a===l.rtOwner?0:a===RT.uid?1:2),rb=(b===l.rtOwner?0:b===RT.uid?1:2);
+    return ra-rb||mem[a].pseudo.localeCompare(mem[b].pseudo)});
+  var h='<div class="card"><b>👥 Membres ('+uids.length+')</b>';
+  if(!l.rtOwner)h+='<div class="mut" style="margin-top:4px">Aucun administrateur désigné pour cette liste.</div>';
+  if(!uids.length)h+='<div class="mut" style="margin-top:4px">Chargement des membres…</div>';
+  uids.forEach(function(u){var m=mem[u];
+    h+='<div class="memb"><div class="av">'+avh(m.avatar)+'</div><span style="flex:1;min-width:0"><b>'+esc(m.pseudo)+'</b>'
+      +(u===l.rtOwner?'<span class="badge">👑 Admin</span>':"")
+      +(u===RT.uid?'<span class="badge me">Toi</span>':"")+'</span>'
+      +(admin&&u!==RT.uid?'<button class="kick" onclick="rtKick(\''+esc(u)+'\')">'+(S.kickAsk===u?"Confirmer l'exclusion ?":"Exclure")+'</button>':"")
+      +'</div>'});
+  var buids=Object.keys(ban);
+  if(inShare&&admin&&buids.length){
+    h+='<div style="margin-top:10px"><b>🚫 Exclus</b></div>';
+    buids.forEach(function(u){
+      h+='<div class="memb"><div class="av">🚫</div><span style="flex:1;min-width:0"><b>'+esc(ban[u])+'</b></span>'
+        +'<button class="readmit" onclick="rtReadmit(\''+esc(u)+'\')">Réadmettre</button></div>'});
+  }
+  return h+'</div>';
+}
+function rtStoreMeta(l,d){
+  l.rtOwner=String(d.owner||"");l.rtOwnerPseudo=String(d.ownerPseudo||"");
+  l.rtMembers=normMembers(d.members);l.rtBanned=normBanned(d.banned);
+}
+function rtKicked(l){
+  var code=l.rtId;rtUnsub(l);
+  var i=S.lists.indexOf(l);if(i>-1)S.lists.splice(i,1);
+  if(S.view==="list"){S.view="home";S.cur=null}
+  S.notice="Tu as été retiré de la liste « "+(l.name||"partagée")+" » par l'administrateur. Elle a été retirée de ton application.";
+  S.sheet="notice";save();ren();window.scrollTo(0,0);
+}
 function byline(i){var t=[];if(i.by)t.push("ajouté par "+i.by);if(i.done&&i.doneBy)t.push("coché par "+i.doneBy);return t.length?' <span class="by">('+esc(t.join(" · "))+')</span>':""}
 function rtSay(m){S.rtMsg=m||"";var e=document.getElementById("rtm");if(e)e.textContent=S.rtMsg}
 function rtErr(code,status){var e=new Error(code||"erreur");e.code=code||"erreur";e.status=status||0;return e}
@@ -217,7 +366,8 @@ function rtAuthSave(a){
 }
 function rtAuthLoad(){
   try{var a=JSON.parse(localStorage.getItem("tdc_rt_auth")||"null");
-    if(a&&a.idToken&&a.uid&&a.expiresAt>Date.now()+60000){RT.token=a.idToken;RT.uid=a.uid;return a}
+    if(a&&a.uid)RT.uid=a.uid;
+    if(a&&a.idToken&&a.uid&&a.expiresAt>Date.now()+60000){RT.token=a.idToken;return a}
     return a}catch(e){return null}
 }
 function rtSignUp(){
@@ -287,9 +437,11 @@ function rtDocUrl(code){
   return "https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(FIREBASE_CONFIG.projectId)+
     "/databases/(default)/documents/sharedLists/"+encodeURIComponent(code);
 }
-function rtReq(method,code,body,query,retried){
+function rtReq(method,code,body,query,retried){return rtReqPath(method,"sharedLists/"+encodeURIComponent(code),body,query,retried)}
+function rtReqPath(method,path,body,query,retried){
   return rtInit().then(function(){
-    var url=rtDocUrl(code)+(query?("?"+query):"");
+    var url="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(FIREBASE_CONFIG.projectId)+
+      "/databases/(default)/documents/"+path+(query?("?"+query):"");
     var opts={method:method,headers:{"Authorization":"Bearer "+RT.token}};
     if(body!==undefined){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(body)}
     return rtFetch(url,opts);
@@ -297,7 +449,7 @@ function rtReq(method,code,body,query,retried){
     if(e&&e.status===401&&!retried){
       RT.ready=null;RT.token=null;
       try{localStorage.removeItem("tdc_rt_auth")}catch(x){}
-      return rtInit(true).then(function(){return rtReq(method,code,body,query,true)});
+      return rtInit(true).then(function(){return rtReqPath(method,path,body,query,true)});
     }
     throw e;
   });
@@ -322,8 +474,8 @@ function rtFail(e){
   else if(!navigator.onLine)rtSay("📴 Hors ligne : tes modifications restent sur le téléphone et se synchroniseront au retour du réseau.");
   else rtSay("⚠️ Partage temps réel indisponible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). L'appli continue en local.");
 }
-function cleanItems(items){return (items||[]).map(function(i){return{n:String(i.n||""),p:Number(i.p)||0,c:String(i.c||"Autres"),done:!!i.done,by:String(i.by||""),doneBy:String(i.doneBy||"")}}).filter(function(i){return i.n})}
-function rtPayload(l){var m={};if(RT.uid)m[RT.uid]=myPseudo();
+function cleanItems(items){return (items||[]).map(function(i){return{n:String(i.n||""),p:Number(i.p)||0,c:String(i.c||"Autres"),done:!!i.done,q:qty(i),by:String(i.by||""),doneBy:String(i.doneBy||"")}}).filter(function(i){return i.n})}
+function rtPayload(l){var m={};if(RT.uid)m[RT.uid]=myMember();
   return{name:l.name||"Liste de courses",date:l.date||"",store:l.store||"",items:cleanItems(l.items),
   members:m,updatedBy:RT.uid||"",updatedByPseudo:myPseudo(),updatedAt:new Date()}}
 function rtMasks(){var m=["name","date","store","items","updatedBy","updatedByPseudo","updatedAt"];
@@ -342,10 +494,10 @@ function rtShare(){
         rtFail(rtErr("code-collision",0));
       },function(e){
         if(!e||e.status!==404){rtFail(e);return}
-        var data=rtPayload(l);data.owner=RT.uid;data.ownerPseudo=myPseudo();
+        var data=rtPayload(l);data.owner=RT.uid;data.ownerPseudo=myPseudo();data.banned={};
         data.createdAt=new Date();
         rtPatchDoc(code,data,Object.keys(data),"currentDocument.exists=false").then(function(){
-          l.rtId=code;save();rtSubscribe(l);
+          l.rtId=code;l.rtOwner=RT.uid;l.rtOwnerPseudo=myPseudo();l.rtMembers=data.members;l.rtBanned={};save();rtSubscribe(l);
           rtSay("✅ Partage temps réel actif ! Donne le code "+code+" à ton ami.");ren();
         }).catch(function(e2){
           if(e2&&e2.status===409&&++tries<8)return attempt();
@@ -365,10 +517,13 @@ function rtJoin(){
   rtSay("Recherche de la liste "+code+"…");
   rtInit().then(function(){
     return rtGetDoc(code).then(function(d){
+      if(RT.uid&&normBanned(d.banned)[RT.uid]){
+        rtSay("🚫 Tu as été retiré de cette liste par l'administrateur, tu ne peux pas la rejoindre à nouveau.");return}
       var l={name:d.name||"Liste partagée",date:d.date||"",store:d.store||"",
         items:cleanItems(d.items),rtId:code};
+      rtStoreMeta(l,d);if(RT.uid)l.rtMembers[RT.uid]=myMember();
       S.lists.unshift(l);S.sheet=null;save();
-      var m={};m[RT.uid]=myPseudo();
+      var m={};m[RT.uid]=myMember();
       var masks=["updatedBy","updatedByPseudo","updatedAt"];
       if(RT.uid)masks.push("members."+RT.uid);
       rtPatchDoc(code,{members:m,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},masks)
@@ -381,9 +536,19 @@ function rtJoin(){
   }).catch(rtFail);
 }
 function rtApplyRemote(l,d){
+  if(RT.uid&&normBanned(d.banned)[RT.uid]){rtKicked(l);return}
+  var before=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned});
+  rtStoreMeta(l,d);
+  if(RT.uid&&JSON.stringify(l.rtMembers[RT.uid])!==JSON.stringify(myMember())){
+    l.rtMembers[RT.uid]=myMember();
+    var pm={};pm[RT.uid]=myMember();
+    rtPatchDoc(l.rtId,{members:pm,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+      ["members."+RT.uid,"updatedBy","updatedByPseudo","updatedAt"]).catch(function(){});
+  }
+  var metaChanged=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned})!==before;
   var remote={name:d.name||l.name,date:d.date||"",store:d.store||"",items:cleanItems(d.items)};
   var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items)};
-  if(JSON.stringify(remote)===JSON.stringify(local))return;
+  if(JSON.stringify(remote)===JSON.stringify(local)&&!metaChanged){save();return}
   l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
   save();
   var y=window.scrollY,active=document.activeElement,aid=active&&active.id;
@@ -429,6 +594,7 @@ function rtUnsub(l){
 }
 function rtPush(l){
   if(!l||!l.rtId||!rtConfigured())return;
+  if(RT.uid&&l.rtBanned&&l.rtBanned[RT.uid])return;
   var code=l.rtId;
   clearTimeout(RT.timers[code]);
   RT.timers[code]=setTimeout(function(){
@@ -443,6 +609,191 @@ function rtPush(l){
       rtFail(e);
     });
   },400);
+}
+function rtKick(uid){
+  var l=S.lists[S.cur];if(!l||!l.rtId||!rtIsAdmin(l)||uid===RT.uid)return;
+  if(S.kickAsk!==uid){S.kickAsk=uid;ren();
+    setTimeout(function(){if(S.kickAsk===uid){S.kickAsk="";ren()}},3000);return}
+  S.kickAsk="";
+  var pseudo=(normMembers(l.rtMembers)[uid]||{}).pseudo||"Quelqu'un";
+  var ban={};ban[uid]=pseudo;
+  rtSay("Exclusion de "+pseudo+"…");
+  rtPatchDoc(l.rtId,{members:{},banned:ban,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+    ["members."+uid,"banned."+uid,"updatedBy","updatedByPseudo","updatedAt"]).then(function(){
+    if(l.rtMembers)delete l.rtMembers[uid];
+    l.rtBanned=normBanned(l.rtBanned);l.rtBanned[uid]=pseudo;
+    save();rtSay("🚫 "+pseudo+" a été exclu de la liste.");ren();
+  }).catch(rtFail);
+}
+function rtReadmit(uid){
+  var l=S.lists[S.cur];if(!l||!l.rtId||!rtIsAdmin(l))return;
+  var pseudo=normBanned(l.rtBanned)[uid]||"Quelqu'un";
+  rtSay("Réadmission de "+pseudo+"…");
+  rtPatchDoc(l.rtId,{banned:{},updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+    ["banned."+uid,"updatedBy","updatedByPseudo","updatedAt"]).then(function(){
+    if(l.rtBanned)delete l.rtBanned[uid];
+    save();rtSay("✅ "+pseudo+" peut à nouveau rejoindre la liste avec le code ami.");ren();
+  }).catch(rtFail);
+}
+/* ===== Compte Google + sauvegarde en ligne (v1.5) =====
+   Connexion via Google Identity Services (OAuth web) puis
+   échange du jeton Google contre un jeton Firebase via
+   Identity Toolkit REST (accounts:signInWithIdp). Tentative de
+   liaison au compte anonyme existant (même uid, droits admin
+   conservés) ; si Google est déjà lié à un autre compte
+   Firebase, connexion directe et migration : les codes ami
+   restent valables, les membres se republient avec le nouvel
+   uid au prochain polling.
+   Sauvegarde : document privé users/<uid> (profil, listes,
+   archives, codes partagés). Fusion prudente : le plus récent
+   gagne par horodatage ; des données locales plus récentes ne
+   sont jamais écrasées par le cloud. */
+var CLOUD={timer:null,hash:"",busy:false};
+function googleConfigured(){return !!(GOOGLE_WEB_CLIENT_ID&&GOOGLE_WEB_CLIENT_ID.indexOf("apps.googleusercontent.com")>0)}
+function accountSave(){try{if(S.account)localStorage.setItem("tdc_account",JSON.stringify(S.account));
+  else localStorage.removeItem("tdc_account")}catch(e){}}
+function accountHtml(){
+  var h='<div class="card"><b>👤 Compte</b>';
+  if(S.account&&S.account.provider==="google"){
+    h+='<div class="memb"><div class="av">'+avh(S.account.photo||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(S.account.name||"Compte Google")+'</b>'
+      +'<div class="mut">'+esc(S.account.email||"")+'</div>'
+      +'<div class="mut">☁️ Sauvegarde en ligne activée</div></span></div>'
+      +(S.cloudMsg?'<div class="mut">'+esc(S.cloudMsg)+'</div>':"")
+      +'<button class="btn sec sm" style="margin-top:6px" onclick="googleLogout()">Se déconnecter</button>';
+  }else{
+    h+='<div class="mut" style="margin:4px 0">Tu es en <b>invité anonyme</b> : tes listes restent sur cet appareil. Connecte-toi avec Google pour sauvegarder ton profil, tes listes et tes archives en ligne et les retrouver sur un autre appareil.</div>';
+    if(googleConfigured()){
+      h+='<div id="gbtn" style="margin-top:8px"></div>'
+        +'<button class="btn" style="margin-top:8px" onclick="googleLogin()">Se connecter avec Google</button>';
+    }else{
+      h+='<div class="warn">⏳ <b>Connexion Google bientôt disponible.</b><br>Elle sera activée dès que la configuration Google sera branchée. En attendant, tout fonctionne en invité comme avant.</div>';
+    }
+    if(S.cloudMsg)h+='<div class="mut">'+esc(S.cloudMsg)+'</div>';
+  }
+  return h+'</div>';
+}
+function gisLoad(cb){
+  if(window.google&&google.accounts&&google.accounts.id)return cb();
+  var sc=document.createElement("script");
+  sc.src="https://accounts.google.com/gsi/client";sc.async=true;
+  sc.onload=cb;sc.onerror=function(){S.cloudMsg="⚠️ Impossible de charger la connexion Google. Vérifie ta connexion internet.";ren()};
+  document.head.appendChild(sc);
+}
+function googleLogin(){
+  if(!googleConfigured()){S.cloudMsg="⏳ Connexion Google bientôt disponible.";ren();return}
+  S.cloudMsg="Ouverture de la connexion Google…";ren();
+  gisLoad(function(){
+    try{
+      google.accounts.id.initialize({client_id:GOOGLE_WEB_CLIENT_ID,callback:function(resp){
+        if(resp&&resp.credential)googleExchange(resp.credential);
+        else{S.cloudMsg="⚠️ Connexion Google annulée ou refusée.";ren()}
+      }});
+      var el=document.getElementById("gbtn");
+      if(el)google.accounts.id.renderButton(el,{theme:"filled_black",size:"large",text:"signin_with",shape:"pill"});
+      google.accounts.id.prompt(function(n){
+        if(n&&(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()))
+          S.cloudMsg="Touche le bouton Google ci-dessus pour te connecter.",ren();
+      });
+    }catch(e){S.cloudMsg="⚠️ Connexion Google indisponible pour le moment.";ren()}
+  });
+}
+function googleExchange(credential){
+  S.cloudMsg="Connexion à ton compte…";ren();
+  var body={postBody:"id_token="+encodeURIComponent(credential)+"&providerId=google.com",
+    requestUri:(location.origin&&location.origin!=="null")?location.origin:"http://localhost",
+    returnSecureToken:true,returnIdpCredential:true};
+  var url="https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key="+encodeURIComponent(FIREBASE_CONFIG.apiKey);
+  function attempt(link){
+    var opts={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
+    if(link&&RT.token)opts.headers["Authorization"]="Bearer "+RT.token;
+    return rtFetch(url,opts);
+  }
+  rtInit().catch(function(){return null}).then(function(){
+    return attempt(true).catch(function(){return attempt(false)});
+  }).then(function(d){
+    var a={idToken:d.idToken,refreshToken:d.refreshToken,uid:d.localId,
+      expiresAt:Date.now()+((parseInt(d.expiresIn,10)||3600)*1000)};
+    rtAuthSave(a);RT.ready=Promise.resolve(a);
+    S.account={provider:"google",name:d.displayName||"",email:d.email||"",photo:d.photoUrl||""};
+    accountSave();
+    if((!S.profile||!S.profile.av||S.profile.av==="🙂")&&S.account.photo&&S.profile){/* photo Google en repli via myAvatar */}
+    S.cloudMsg="✅ Connecté avec Google. Synchronisation de ta sauvegarde…";ren();
+    S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});
+    return cloudRestore();
+  }).then(function(){
+    S.cloudMsg="☁️ Sauvegarde en ligne à jour.";ren();
+  }).catch(function(e){
+    S.cloudMsg="⚠️ Connexion Google impossible ("+((e&&(e.code||e.message))||"erreur")+(e&&e.status?(" · HTTP "+e.status):"")+"). Tu restes en invité, rien n'est perdu.";ren();
+  });
+}
+function googleLogout(){
+  S.account=null;accountSave();CLOUD.hash="";
+  RT.ready=null;RT.token=null;RT.uid=null;
+  try{localStorage.removeItem("tdc_rt_auth")}catch(e){}
+  S.cloudMsg="Déconnecté. Tu es de retour en invité anonyme ; tes listes restent sur cet appareil.";
+  rtInit().then(function(){
+    S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});ren();
+  }).catch(function(){ren()});
+  ren();
+}
+function cloudData(){
+  function stripList(l){var c=JSON.parse(JSON.stringify(l));delete c.ask;
+    if(c.rtMembers)Object.keys(c.rtMembers).forEach(function(u){
+      var m=normMember(c.rtMembers[u]);
+      if(m.avatar.indexOf("data:")===0)m.avatar="🙂";c.rtMembers[u]=m});
+    return c}
+  return{schema:1,profile:S.profile,lists:S.lists.map(stripList),arch:S.arch.map(stripList),
+    sharedCodes:S.lists.filter(function(l){return l.rtId}).map(function(l){return l.rtId}),
+    updatedAt:new Date()};
+}
+function cloudQueue(){
+  if(!S.account||S.account.provider!=="google"||!rtConfigured())return;
+  clearTimeout(CLOUD.timer);
+  CLOUD.timer=setTimeout(cloudPush,1500);
+}
+function cloudPush(){
+  if(!S.account||S.account.provider!=="google"||CLOUD.busy)return Promise.resolve();
+  var data=cloudData(),hash=JSON.stringify(data);
+  if(hash===CLOUD.hash)return Promise.resolve();
+  CLOUD.busy=true;
+  return rtInit().then(function(){
+    var fields={};Object.keys(data).forEach(function(k){fields[k]=rtEnc(data[k])});
+    return rtReqPath("PATCH","users/"+encodeURIComponent(RT.uid),{fields:fields},
+      Object.keys(data).map(function(m){return "updateMask.fieldPaths="+encodeURIComponent(m)}).join("&"));
+  }).then(function(){CLOUD.hash=hash;CLOUD.busy=false;
+    S.cloudMsg="☁️ Sauvegarde en ligne à jour.";var e=document.getElementById("rtm");ren();
+  }).catch(function(e){CLOUD.busy=false;
+    S.cloudMsg="⚠️ Sauvegarde en ligne impossible pour le moment ("+((e&&(e.code||e.message))||"erreur")+(e&&e.status?(" · HTTP "+e.status):"")+"). Tes données restent sur cet appareil.";ren()});
+}
+function cloudRestore(){
+  if(!S.account||S.account.provider!=="google")return Promise.resolve();
+  return rtInit().then(function(){
+    return rtReqPath("GET","users/"+encodeURIComponent(RT.uid));
+  }).then(function(doc){
+    var d={},fields=(doc&&doc.fields)||{};
+    Object.keys(fields).forEach(function(k){d[k]=rtDec(fields[k])});
+    var cloudAt=d.updatedAt?Date.parse(d.updatedAt):0;
+    var localAt=0;try{localAt=parseInt(localStorage.getItem("tdc_local_updated")||"0",10)||0}catch(e){}
+    if(cloudAt&&cloudAt>localAt){
+      function keyL(l){return l.rtId?("rt:"+l.rtId):("n:"+(l.name||"")+"|"+(l.store||"")+"|"+(l.date||""))}
+      function merge(local,cloud){var seen={},out=[];
+        (cloud||[]).forEach(function(l){seen[keyL(l)]=1;out.push(l)});
+        (local||[]).forEach(function(l){if(!seen[keyL(l)])out.push(l)});
+        return out}
+      if(d.profile)S.profile=d.profile;
+      S.lists=merge(S.lists,d.lists);
+      S.arch=merge(S.arch,d.arch);
+      try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch}));
+        localStorage.setItem("tdc_local_updated",String(cloudAt))}catch(e){}
+      S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)});
+      ren();
+    }
+    CLOUD.hash="";
+    return cloudPush();
+  }).catch(function(e){
+    if(e&&e.status===404){CLOUD.hash="";return cloudPush()}
+    throw e;
+  });
 }
 function rtBoot(){if(!rtConfigured())return;S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
 function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
