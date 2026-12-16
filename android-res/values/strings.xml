@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ToDoCourse</string>
+    <string name="title_activity_main">ToDoCourse</string>
+    <string name="package_name">com.nikie.todocourse</string>
+    <string name="custom_url_scheme">com.nikie.todocourse</string>
+    <string name="server_client_id">510283736362-fvuuq74gt35qip72ie090kotbctoflbu.apps.googleusercontent.com</string>
+</resources>

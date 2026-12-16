@@ -306,7 +306,7 @@ try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
-var APP_VERSION="1.6";
+var APP_VERSION="1.7";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -758,8 +758,7 @@ function accountHtml(){
   }else{
     h+='<div class="mut" style="margin:4px 0">Tu es en <b>invité anonyme</b> : tes listes restent sur cet appareil. Connecte-toi avec Google pour sauvegarder ton profil, tes listes et tes archives en ligne et les retrouver sur un autre appareil.</div>';
     if(googleConfigured()){
-      h+='<div id="gbtn" style="margin-top:8px;min-height:44px;display:flex;justify-content:center"></div>'
-        +'<div class="mut" id="gmsg" style="margin-top:6px">'+esc(S.cloudMsg||"")+'</div>'
+      h+='<div class="mut" id="gmsg" style="margin-top:6px">'+esc(S.cloudMsg||"")+'</div>'
         +'<button class="btn sec" style="margin-top:8px" onclick="googleLogin()">Se connecter avec Google</button>';
     }else{
       h+='<div class="warn">⏳ <b>Connexion Google bientôt disponible.</b><br>Elle sera activée dès que la configuration Google sera branchée. En attendant, tout fonctionne en invité comme avant.</div>';
@@ -790,9 +789,9 @@ function gisPromptMsg(n){
   if(r==="invalid_client"||r==="missing_client_id"||r.indexOf("origin")>-1)
     return "⚠️ Connexion Google refusée : l'origine "+origin+" n'est pas autorisée pour ce client OAuth. Ajoute-la dans Google Cloud Console (Identifiants → client OAuth Web → Origines JavaScript autorisées), puis réessaie.";
   if(r==="browser_not_supported")
-    return "⚠️ Ce navigateur/WebView ne prend pas en charge la fenêtre Google. Essaie le bouton Google ci-dessus, ou ouvre la version web dans Chrome/Safari.";
+    return "⚠️ Ce navigateur/WebView ne prend pas en charge la fenêtre Google. Ouvre la version web dans Chrome/Safari.";
   if(r==="opt_out_or_no_session"||r==="suppressed_by_user"||r==="user_cancel"||r==="tap_outside")
-    return "Touche le bouton Google ci-dessus pour te connecter.";
+    return "Touche « Se connecter avec Google » pour réessayer.";
   if(r==="credential_returned")return "";
   return "Touche le bouton Google ci-dessus pour te connecter."+(r?" ("+r+")":"");
 }
@@ -812,29 +811,36 @@ function gisInit(){
   if(GIS.init)return true;
   google.accounts.id.initialize({client_id:GOOGLE_WEB_CLIENT_ID,callback:function(resp){
     if(resp&&resp.credential)googleExchange(resp.credential);
-    else gMsg("⚠️ Connexion Google annulée ou refusée. Touche le bouton Google pour réessayer.");
+    else gMsg("⚠️ Connexion Google annulée ou refusée. Touche « Se connecter avec Google » pour réessayer.");
   }});
   GIS.init=true;return true;
 }
-function mountGoogleButton(){
-  if(!googleConfigured()||(S.account&&S.account.provider==="google"))return;
-  var el=document.getElementById("gbtn");
-  if(!el||el.dataset.gisRendered)return;
-  gisLoad(function(){
-    var el2=document.getElementById("gbtn");
-    if(!el2||el2.dataset.gisRendered)return;
-    try{
-      gisInit();
-      el2.innerHTML="";
-      google.accounts.id.renderButton(el2,{theme:"filled_black",size:"large",text:"signin_with",shape:"pill",width:320});
-      el2.dataset.gisRendered="1";
-    }catch(e){
-      gMsg("⚠️ Le bouton Google n'a pas pu s'afficher ("+((e&&e.message)||"erreur")+") : l'origine "+((location.origin&&location.origin!=="null")?location.origin:"actuelle")+" est peut-être non autorisée dans Google Cloud Console. Tu restes en invité, rien n'est perdu.");
-    }
+function mountGoogleButton(){return; /* v1.7 : aucun bouton GIS rendu, seul le bouton violet de l\'appli est visible */}
+function nativeGooglePlugin(){
+  try{return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GoogleAuth)||null}catch(e){return null}
+}
+function googleLoginNative(){
+  var plugin=nativeGooglePlugin();
+  if(!plugin||!plugin.signIn){
+    gMsg("⚠️ Connexion Google native indisponible dans cette version de l'appli. Tu restes en invité, rien n'est perdu.");return;
+  }
+  gMsg("Ouverture du sélecteur de compte Google…");
+  var init=(plugin.initialize?plugin.initialize({clientId:GOOGLE_WEB_CLIENT_ID,scopes:["profile","email"],grantOfflineAccess:false}):Promise.resolve());
+  Promise.resolve(init).then(function(){return plugin.signIn()}).then(function(user){
+    var token=user&&user.authentication&&user.authentication.idToken;
+    if(token)googleExchange(token);
+    else gMsg("⚠️ Google n'a pas renvoyé de jeton de connexion. Tu restes en invité, rien n'est perdu.");
+  }).catch(function(e){
+    var m=String((e&&(e.message||e.code))||e||"");
+    if(/12501|cancel/i.test(m))gMsg("Connexion Google annulée. Tu restes en invité.");
+    else if(/10|developer_error|DEVELOPER_ERROR/i.test(m))
+      gMsg("⚠️ Connexion Google refusée par Android (erreur de configuration : client OAuth Android ou empreinte SHA-1 manquante dans Google Cloud Console). Tu restes en invité, rien n'est perdu.");
+    else gMsg("⚠️ Connexion Google impossible"+(m?" ("+m+")":"")+". Tu restes en invité, rien n'est perdu.");
   });
 }
 function googleLogin(){
   if(!googleConfigured()){gMsg("⏳ Connexion Google bientôt disponible.");return}
+  if(isNative()){googleLoginNative();return}
   gMsg("Ouverture de la connexion Google…");
   mountGoogleButton();
   gisLoad(function(){
@@ -881,6 +887,7 @@ function googleExchange(credential){
   });
 }
 function googleLogout(){
+  if(isNative()){var pl=nativeGooglePlugin();if(pl&&pl.signOut)try{pl.signOut()}catch(e){}}
   S.account=null;accountSave();CLOUD.hash="";
   RT.ready=null;RT.token=null;RT.uid=null;
   try{localStorage.removeItem("tdc_rt_auth")}catch(e){}

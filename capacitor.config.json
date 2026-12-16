@@ -1,0 +1,16 @@
+{
+  "appId": "com.nikie.todocourse",
+  "appName": "ToDoCourse",
+  "webDir": "www",
+  "backgroundColor": "#0d0b14",
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": [
+        "profile",
+        "email"
+      ],
+      "clientId": "510283736362-fvuuq74gt35qip72ie090kotbctoflbu.apps.googleusercontent.com",
+      "grantOfflineAccess": false
+    }
+  }
+}

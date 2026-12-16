@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases",
-  "notes": "Archivage et suppression par l'administrateur pour tout le monde, bouton Google corrigé."
+  "notes": "Connexion Google native sur Android, un seul bouton Google aux couleurs de l'appli."
 }

@@ -1,11 +1,12 @@
 {
   "name": "todocourse",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "ToDoCourse - liste de courses",
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/cli": "^6.2.0",
-    "@capacitor/core": "^6.2.0"
+    "@capacitor/core": "^6.2.0",
+    "@codetrix-studio/capacitor-google-auth": "3.4.0-rc.4"
   }
 }
