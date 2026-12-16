@@ -98,6 +98,14 @@ input,textarea,select{max-width:100%}
 .btn.dangerBtn{background:linear-gradient(135deg,#991b1b,#7f1d1d);color:#fff;border:1px solid #b91c1c}
 .btn.dangerBtn:disabled{opacity:.55}
 .dangerList{margin:8px 0 8px 18px;padding:0;color:var(--mut);font-size:.9rem;line-height:1.5}
+.osBox{margin-top:12px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
+.osLine{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,rgba(139,92,246,.14),rgba(255,255,255,.02));border:1px solid var(--bd);border-radius:14px;padding:9px 12px}
+.osLine .osT{font-size:.92rem;font-weight:600;min-width:0}
+.osPill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:.78rem;font-weight:700;margin-left:6px;white-space:nowrap}
+.osPill.on{background:#052e22;border:1px solid var(--ok);color:#a7f3d0}
+.osPill.off{background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
+.osManage{flex:none}
+.osPanel{animation:fadein .2s ease;padding:2px 2px 0}
 @media (max-width:480px){
   .btnStack{gap:12px;margin-top:14px}
   .toggleRow{flex-wrap:wrap}
@@ -645,7 +653,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="3.1";
+var APP_VERSION="3.2";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -1865,32 +1873,45 @@ function notifyBcastStart(){
 var OS_APP_ID="b15a1769-8b8d-4532-8765-299a27cbd76f";
 var OS={init:false,web:false};
 function osKey(){try{return localStorage.getItem("tdc_os_key")||""}catch(e){return ""}}
+var OS_KEY_OPEN=false; /* v3.2 : section OneSignal repliée par défaut */
+function osToggleKey(){OS_KEY_OPEN=!OS_KEY_OPEN;ren()}
 function osSaveKey(){
   var inp=document.getElementById("osKeyTxt");
   var v=((inp&&inp.value)||"").trim();
   if(!v){notifySay("Colle d'abord ta clé API OneSignal.");return}
   try{localStorage.setItem("tdc_os_key",v)}catch(e){}
   if(inp)inp.value="";
+  OS_KEY_OPEN=false;
   notifySay("✅ Clé OneSignal enregistrée sur cet appareil uniquement. Les envois partiront aussi en push appli fermée.");
   renRemote();
 }
 function osClearKey(){
   try{localStorage.removeItem("tdc_os_key")}catch(e){}
+  OS_KEY_OPEN=false;
   notifySay("Clé OneSignal effacée de cet appareil. Les envois repassent en mode appli ouverte.");
   renRemote();
 }
 function osKeyHtml(){
+  /* v3.2 : ligne discrète repliée par défaut ; le champ clé et
+     les boutons ne se déplient qu'au clic sur « Gérer ». La clé
+     n'est jamais réaffichée, ni en clair ni masquée. */
   var has=!!osKey();
-  return '<div style="margin-top:12px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px">'
-    +'<b>📲 Push appli fermée (OneSignal)</b>'
-    +'<div class="mut" style="margin:4px 0">'
-    +(has?"✅ Clé API enregistrée sur cet appareil : tes envois arrivent aussi écran verrouillé, appli fermée."
-         :"Colle ta clé API REST OneSignal (Settings → Keys & IDs) pour envoyer aussi appli fermée, écran verrouillé. Elle reste uniquement sur cet appareil, jamais dans le code ni sur GitHub.")
-    +'</div>'
-    +'<input id="osKeyTxt" type="password" autocomplete="off" placeholder="'+(has?"Remplacer la clé…":"Clé API REST OneSignal")+'" style="width:100%;box-sizing:border-box;margin:6px 0">'
-    +'<div class="row" style="flex-wrap:wrap"><button class="btn sec sm" onclick="osSaveKey()">💾 Enregistrer la clé</button>'
-    +(has?'<button class="btn sec sm" onclick="osClearKey()">🗑️ Effacer la clé</button>':"")
-    +'</div></div>';
+  var h='<div class="osBox"><div class="osLine">'
+    +'<span class="osT">📲 Push appli fermée'
+    +'<span class="osPill '+(has?"on":"off")+'">'+(has?"✅ activé":"non activé")+'</span></span>'
+    +'<button class="btn sec sm osManage" aria-expanded="'+(OS_KEY_OPEN?"true":"false")+'" onclick="osToggleKey()">'
+    +(OS_KEY_OPEN?"Masquer ▴":"Gérer ▾")+'</button></div>';
+  if(OS_KEY_OPEN){
+    h+='<div class="osPanel"><div class="mut" style="margin:8px 0 4px">'
+      +(has?"✅ Clé API enregistrée sur cet appareil : tes envois arrivent aussi écran verrouillé, appli fermée."
+           :"Colle ta clé API REST OneSignal (Settings → Keys & IDs) pour envoyer aussi appli fermée, écran verrouillé. Elle reste uniquement sur cet appareil, jamais dans le code ni sur GitHub.")
+      +'</div>'
+      +'<input id="osKeyTxt" type="password" autocomplete="off" placeholder="'+(has?"Remplacer la clé…":"Clé API REST OneSignal")+'" style="width:100%;box-sizing:border-box;margin:6px 0">'
+      +'<div class="row" style="flex-wrap:wrap"><button class="btn sec sm" onclick="osSaveKey()">💾 Enregistrer la clé</button>'
+      +(has?'<button class="btn sec sm" onclick="osClearKey()">🗑️ Effacer la clé</button>':"")
+      +'</div></div>';
+  }
+  return h+'</div>';
 }
 function osTags(){
   var t={};S.lists.forEach(function(l){if(l.rtId)t["group_"+l.rtId]="1"});return t;
