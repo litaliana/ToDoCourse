@@ -1,5 +1,5 @@
 {
-  "version": "3.3.0",
+  "version": "3.4.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Nouveau logo officiel ToDoCourse : le chariot violet avec la liste cochée devient l'icône de l'application et le logo affiché partout, sur Android comme sur iPhone."
+  "notes": "Notification automatique de mise à jour : à chaque nouvelle version, tout le monde reçoit l'annonce même écran verrouillé, appli fermée. Bouton d'annonce manuelle dans le panel administratif."
 }

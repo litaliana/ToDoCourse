@@ -653,7 +653,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="3.3";
+var APP_VERSION="3.4";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -698,6 +698,114 @@ function updateNotify(manual){
   if(manual)UPD.dismissed="";
   updateBannerShow();
 }
+
+/* Annonce automatique de nouvelle version (v3.4) :
+   le push fermé OneSignal ne peut partir que d'un appareil
+   ayant la clé API (celui de la fondatrice). Quand son appli,
+   connectée avec son compte Google et clé enregistrée, voit
+   une nouvelle version dans version.json (ou vient d'installer
+   la nouvelle version), elle annonce automatiquement à tout
+   le monde, une seule fois par version : broadcast Firestore
+   (bandeau appli ouverte) + push OneSignal (écran verrouillé,
+   appli fermée). Anti-doublon : version annoncée persistée
+   localement ET id déterministe « upd-announce-<version> »
+   vérifié dans la file broadcast avant envoi (autre appareil).
+   Annonce officielle sans pseudo par défaut ; signée seulement
+   si la préférence « Afficher mon pseudo » a été explicitement
+   activée dans le panel. Bouton manuel de renvoi dans le panel
+   administratif, avec confirmation. Si la fondatrice n'ouvre
+   pas son appli après la release, l'annonce part à sa première
+   ouverture : il n'y a pas de serveur d'envoi. */
+var UPD_ANN={busy:false,ask:false};
+function updAnnounced(){try{return localStorage.getItem("tdc_update_announced")||""}catch(e){return ""}}
+function updMarkAnnounced(v){try{localStorage.setItem("tdc_update_announced",String(v))}catch(e){}}
+function updVersionLabel(v){return String(v||"").replace(/\.0$/,"")}
+function updateAnnounceInfo(){
+  if(S.update)return S.update;
+  if(S.latestUpdate)return S.latestUpdate;
+  return{version:APP_VERSION,notes:"",apkUrl:""};
+}
+function updateAnnounceText(info){
+  var base="🆕 Nouvelle mise à jour disponible ! Passez à la version "
+    +updVersionLabel(info&&info.version)+" de ToDoCourse.";
+  var notes=String((info&&info.notes)||"").trim();
+  if(!notes)return base+" Ouvrez l'appli pour la télécharger.";
+  var txt=base+" "+notes;
+  return txt.length<=300?txt:(txt.slice(0,297).trim()+"…");
+}
+function updateAnnounceShowPseudo(){
+  try{return localStorage.getItem("tdc_notify_show_pseudo")==="1"}catch(e){return false}
+}
+function maybeAutoAnnounceUpdate(){
+  var info=updateAnnounceInfo(),v=String(info.version||"");
+  if(!v||verCmp(v,APP_VERSION)<0)return;
+  if(UPD_ANN.busy||updAnnounced()===v)return;
+  if(typeof isFounder!=="function"||!isFounder())return;
+  if(typeof osKey!=="function"||!osKey())return;
+  if(typeof sendBroadcastText!=="function"||!rtConfigured())return;
+  UPD_ANN.busy=true;
+  sendBroadcastText(updateAnnounceText(info),updateAnnounceShowPseudo(),
+    "upd-announce-"+v,true).then(function(res){
+    UPD_ANN.busy=false;updMarkAnnounced(v);
+    if(res&&res.already)return;
+    S.notifyMsg="📣 Annonce de la version "+updVersionLabel(v)
+      +" envoyée automatiquement à tout le monde."+((res&&res.extra)||"");
+    renRemote();
+  }).catch(function(){UPD_ANN.busy=false;
+    /* Échec (réseau/règles) : rien n'est marqué, nouvel essai
+       à la prochaine vérification ou ouverture. */});
+}
+function announceUpdateManual(){
+  if(typeof isFounder!=="function"||!isFounder()){
+    notifySay("🚫 L'annonce de mise à jour est réservée à la fondatrice, depuis le panel administratif.");return}
+  if(UPD_ANN.busy)return;
+  if(!UPD_ANN.ask){UPD_ANN.ask=true;ren();return}
+  UPD_ANN.ask=false;UPD_ANN.busy=true;
+  notifySay("Envoi de l'annonce de mise à jour…");
+  fetch(UPDATE_URL+"?t="+Date.now(),{cache:"no-store"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+  }).then(function(d){
+    if(d&&d.version&&verCmp(d.version,APP_VERSION)>=0){
+      var info={version:String(d.version),apkUrl:String(d.apkUrl||""),notes:String(d.notes||"")};
+      S.latestUpdate=info;
+      if(verCmp(d.version,APP_VERSION)>0)S.update=info;
+      return info;
+    }
+    return updateAnnounceInfo();
+  }).catch(function(){return updateAnnounceInfo()})
+  .then(function(info){
+    var v=String(info.version||APP_VERSION);
+    return sendBroadcastText(updateAnnounceText(info),updateAnnounceShowPseudo(),
+      "upd-announce-"+v+"-"+Date.now().toString(36),false)
+      .then(function(res){return{v:v,res:res}});
+  }).then(function(out){
+    UPD_ANN.busy=false;updMarkAnnounced(out.v);
+    notifySay("📣 Annonce de la version "+updVersionLabel(out.v)
+      +" envoyée à tout le monde !"+((out.res&&out.res.extra)||""));
+    renRemote();
+  }).catch(function(e){
+    UPD_ANN.busy=false;
+    notifySay("⚠️ Annonce impossible pour le moment ("
+      +((e&&(e.code||e.message))||"erreur réseau")
+      +(e&&e.status?(" · HTTP "+e.status):"") +"). Réessaie avec une connexion internet.");
+    renRemote();
+  });
+}
+function updateAnnounceHtml(){
+  if(typeof isFounder!=="function"||!isFounder())return "";
+  var info=updateAnnounceInfo(),v=updVersionLabel(info.version);
+  var done=updAnnounced()===String(info.version);
+  return '<div class="osBox"><div class="osLine"><span class="osT">📣 Annonce de mise à jour'
+    +'<span class="osPill '+(done?"on":"off")+'">'
+    +(done?("✅ version "+esc(v)+" annoncée"):"automatique à la nouvelle version")
+    +'</span></span></div>'
+    +'<div class="mut" style="margin:8px 0">À chaque nouvelle version, l\'annonce part automatiquement à tout le monde, même écran verrouillé et appli fermée, dès que tu ouvres l\'appli connectée avec ta clé OneSignal enregistrée. Une seule fois par version.</div>'
+    +'<button class="btn sec" onclick="announceUpdateManual()">'
+    +(UPD_ANN.ask?("Confirmer l'annonce de la version "+esc(v)+" à tout le monde ?")
+                 :("📣 Annoncer la mise à jour "+esc(v)))+'</button>'
+    +(UPD_ANN.ask?'<button class="btn sec" style="margin-top:8px" onclick="UPD_ANN.ask=false;ren()">Annuler</button>':"")
+    +'</div>';
+}
 function checkUpdate(manual){
   var now=Date.now();
   if(!manual&&UPD.lastCheck&&now-UPD.lastCheck<30*60*1000)return;
@@ -708,9 +816,16 @@ function checkUpdate(manual){
   }).then(function(d){
     if(d&&d.version&&verCmp(d.version,APP_VERSION)>0){
       S.update={version:String(d.version),apkUrl:String(d.apkUrl||""),notes:String(d.notes||"")};
+      S.latestUpdate=S.update;
       S.updMsg="";
       updateNotify(manual);
-    }else{S.update=null;if(manual)S.updMsg="✅ Tu as la dernière version ("+APP_VERSION+")."}
+      maybeAutoAnnounceUpdate();
+    }else{S.update=null;
+      if(d&&d.version&&verCmp(d.version,APP_VERSION)===0){
+        S.latestUpdate={version:String(d.version),apkUrl:String(d.apkUrl||""),notes:String(d.notes||"")};
+        maybeAutoAnnounceUpdate();
+      }
+      if(manual)S.updMsg="✅ Tu as la dernière version ("+APP_VERSION+")."}
     renRemote();
   }).catch(function(){if(manual){S.updMsg="⚠️ Vérification impossible pour le moment. Réessaie plus tard.";ren()}});
 }
@@ -1453,6 +1568,7 @@ function googleExchangePost(postBody,hint){
     return cloudRestore();
   }).then(function(){
     S.cloudMsg="☁️ Sauvegarde en ligne à jour.";ren();
+    if(typeof maybeAutoAnnounceUpdate==="function")maybeAutoAnnounceUpdate();
   }).catch(function(e){
     S.cloudMsg="⚠️ Connexion Google impossible ("+((e&&(e.code||e.message))||"erreur")+(e&&e.status?(" · HTTP "+e.status):"")+"). Tu restes en invité, rien n'est perdu.";ren();
   });
@@ -1556,7 +1672,8 @@ function refreshAccountPhoto(){
     if(u.email&&S.account.email!==u.email){S.account.email=u.email;changed=true}
     if(u.displayName&&!S.account.name){S.account.name=u.displayName;changed=true}
     if(changed){accountSave();renRemote();
-      S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});}
+      S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});
+      if(typeof maybeAutoAnnounceUpdate==="function")maybeAutoAnnounceUpdate();}
   }).catch(function(){});
 }
 
@@ -1764,10 +1881,40 @@ function notifyGlobalHtml(){
     +'<textarea id="notifyTxt" class="notifyTxt" maxlength="300" placeholder="Écris ton message à tout le monde…"></textarea>'
     +notifyPseudoHtml()
     +'<button class="btn" onclick="sendNotify(\'all\')">🔔 Envoyer à tout le monde</button>'
+    +updateAnnounceHtml()
     +osKeyHtml()
     +notifyToggleHtml()+'</div>';
 }
 function notifySay(m){S.notifyMsg=m||"";var e=document.getElementById("notifym");if(e)e.textContent=S.notifyMsg;else ren()}
+
+function sendBroadcastText(text,showPseudo,forcedId,skipIfQueued){
+  /* Envoi global réutilisable (message du panel et annonce de
+     mise à jour v3.4) : relit la file fraîche avant d'ajouter,
+     pour ne pas écraser un envoi simultané, puis broadcast
+     Firestore + push OneSignal. skipIfQueued : si un id de
+     même préfixe est déjà dans la file, rien n'est renvoyé
+     (anti-doublon entre appareils de la fondatrice). */
+  return rtInit().then(function(){
+    var show=showPseudo!==false;
+    var n={id:forcedId||(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9)),
+      text:String(text||"").slice(0,300),by:RT.uid||"",showPseudo:show,
+      byPseudo:show?myPseudo():"",at:new Date().toISOString()};
+    return notifyBcastGet().then(function(cur){
+      var q=normNotifyQueue(cur);
+      if(skipIfQueued&&forcedId&&q.some(function(x){return x.id.indexOf(forcedId)===0}))
+        return{already:true,extra:"",notification:null};
+      q.push(n);q=q.slice(-10);
+      return rtReqPath("PATCH","broadcast/global",
+        {fields:{queue:rtEnc(q),updatedBy:rtEnc(RT.uid||""),updatedAt:rtEnc(new Date())}},
+        "updateMask.fieldPaths=queue&updateMask.fieldPaths=updatedBy&updateMask.fieldPaths=updatedAt")
+      .then(function(){
+        NOTIFY.bcastQueue=q;notifySelf("broadcast",n,"");
+        return osSendPush("all",n,null).then(function(extra){
+          return{already:false,extra:extra,notification:n}});
+      });
+    });
+  });
+}
 function sendNotify(scope){
   var inp=document.getElementById("notifyTxt");
   var text=((inp&&inp.value)||"").trim();
@@ -1804,19 +1951,8 @@ function sendNotify(scope){
           return "✅ Notification envoyée au groupe « "+l.name+" »."+extra});
       });
     }
-    /* Global : relire la file fraîche avant d'ajouter, pour ne
-       pas écraser un envoi simultané d'une autre personne. */
-    return notifyBcastGet().then(function(cur){
-      var q=normNotifyQueue(cur);q.push(n);q=q.slice(-10);
-      return rtReqPath("PATCH","broadcast/global",
-        {fields:{queue:rtEnc(q),updatedBy:rtEnc(RT.uid||""),updatedAt:rtEnc(new Date())}},
-        "updateMask.fieldPaths=queue&updateMask.fieldPaths=updatedBy&updateMask.fieldPaths=updatedAt")
-      .then(function(){
-        NOTIFY.bcastQueue=q;notifySelf("broadcast",n,"");
-        return osSendPush("all",n,null).then(function(extra){
-          return "✅ Notification envoyée à tout le monde !"+extra});
-      });
-    });
+    return sendBroadcastText(text,showPseudo).then(function(res){
+      return "✅ Notification envoyée à tout le monde !"+((res&&res.extra)||"")});
   }).then(function(msg){
     var i2=document.getElementById("notifyTxt");if(i2)i2.value="";
     notifySay(msg);
@@ -1884,6 +2020,7 @@ function osSaveKey(){
   OS_KEY_OPEN=false;
   notifySay("✅ Clé OneSignal enregistrée sur cet appareil uniquement. Les envois partiront aussi en push appli fermée.");
   renRemote();
+  if(typeof maybeAutoAnnounceUpdate==="function")maybeAutoAnnounceUpdate();
 }
 function osClearKey(){
   try{localStorage.removeItem("tdc_os_key")}catch(e){}
@@ -2171,6 +2308,7 @@ function openAdmin(){
   if(!isFounder()&&!isModerator()){S.view="home";ren();return}
   if(!S.profile&&S.tmp&&S.tmp.ps)S.profile={ps:S.tmp.ps,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};
   S.view="admin";S.adminMsg="";S.adminAsk="";ren();window.scrollTo(0,0);
+  if(typeof maybeAutoAnnounceUpdate==="function")maybeAutoAnnounceUpdate();
   adminLoadConfig(true);
   if(isFounder())adminLoadUsers();
 }
@@ -2439,7 +2577,7 @@ function delProfileConfirm(){
     /* Effacement local complet (profil, listes, archives,
        compte, auth, notifications, pseudo, clé OneSignal). */
     ["tdc","tdc_account","tdc_local_updated","tdc_notify_on","tdc_notify_seen",
-     "tdc_notify_show_pseudo","tdc_os_key","tdc_rt_auth","tdc_update_notified"]
+     "tdc_notify_show_pseudo","tdc_os_key","tdc_rt_auth","tdc_update_notified","tdc_update_announced"]
      .forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
     /* État comme au premier lancement. */
     S.profile=null;S.lists=[];S.arch=[];S.gone={};S.account=null;S.tmp={};
