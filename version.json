@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "La note partagée se synchronise maintenant en direct, sans actualiser la page : affichage immédiat chez les autres membres, indicateur de synchro, et produits/cochés aussi plus rapides."
+  "notes": "Note partagée : quand un membre écrit, la note est temporairement en lecture seule pour les autres, avec l'indication de qui est en train d'écrire. Fini le bazar quand on écrit à deux en même temps !"
 }
