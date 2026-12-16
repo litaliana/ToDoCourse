@@ -114,11 +114,11 @@ var RAW={"🍎 Fruits":"Pommes:2.5,Bananes:1.9,Oranges:2.2,Citrons:2.5,Fraises:3
 var CAT={};Object.keys(RAW).forEach(function(k){CAT[k]=RAW[k].split(",").map(function(x){var j=x.lastIndexOf(":");return[x.slice(0,j),parseFloat(x.slice(j+1))]})});
 var STORES=["Aldi","Lidl","Carrefour","Leclerc","Auchan","Intermarché","Monoprix"];
 var AV=["🦊","🐼","🦄","🐙","🐱","🐶","🦁","🐸","🌸","⚡","🚀","👾"];
-var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:""};
-try{var r=localStorage.getItem("tdc");if(r){var o=JSON.parse(r);S.profile=o.profile;S.lists=o.lists||[];S.arch=o.arch||[]}}catch(e){}
+var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null};
+try{var r=localStorage.getItem("tdc");if(r){var o=JSON.parse(r);S.profile=o.profile;S.lists=o.lists||[];S.arch=o.arch||[];S.gone=o.gone||{}}}catch(e){}
 try{S.account=JSON.parse(localStorage.getItem("tdc_account")||"null")}catch(e){}
 function logo(z){return '<svg width="'+z+'" height="'+z+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241447"/><stop offset="1" stop-color="#09070f"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".55"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient><linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="270" r="230" fill="url(#gl)"/><path d="M180 200V184A76 64 0 0 1 332 184V200" fill="none" stroke="#ede9fe" stroke-width="20" stroke-linecap="round"/><polygon points="171,226 341,226 364,380 148,380" fill="url(#bag)" stroke="url(#bag)" stroke-width="60" stroke-linejoin="round"/><line x1="160" y1="240" x2="352" y2="240" stroke="#fff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/><polyline points="204,318 242,356 312,280" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M398 128L405 150L427 157L405 164L398 186L391 164L369 157L391 150Z" fill="#f5f3ff"/></svg>'}
-function save(){try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch}));
+function save(){try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch,gone:S.gone||{}}));
 localStorage.setItem("tdc_local_updated",String(Date.now()))}catch(e){}
 if(typeof cloudQueue==="function")cloudQueue()}
 function $(s){return document.querySelector(s)}
@@ -130,7 +130,8 @@ function qtyCtl(j,q){return '<span class="qty" onclick="event.stopPropagation()"
 function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Math.min(50,Math.max(1,qty(it)+d));save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
 function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
 function avh(a){return a&&a.indexOf("data:")==0?'<img src="'+a+'" alt="">':esc(a||"🙂")}
-function ren(){var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"")}
+function ren(){var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
+if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
 function onb(){var t=S.tmp;var up=t.av&&t.av.indexOf("data:")==0;return '<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>'+
 '<label>Pseudo *</label><input id="ps" maxlength="20" placeholder="Ton pseudo" value="'+esc(t.ps||"")+'">'+
 '<label>Budget moyen par semaine (facultatif)</label><input id="bu" type="number" inputmode="decimal" placeholder="ex : 80 €" value="'+esc(t.bu||"")+'">'+
@@ -148,7 +149,7 @@ if(p.bu)h+='<div class="card row sp"><span class="mut">Budget hebdo</span><b>'+p
 h+='<div class="row sp"><h1 class="logo">Mes listes</h1><button class="btn sec sm" onclick="S.view=\'arch\';ren()">🗂 Archive ('+S.arch.length+')</button></div>';
 if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">📝</div><p class="mut">Aucune liste pour le moment.<br>Crée ta première liste de courses !</p></div>';
 S.lists.forEach(function(l,i){var pr=prog(l);var pc=pr[1]?pr[0]/pr[1]*100:0;
-h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();delL('+i+')">'+(l.ask?"Confirmer ?":"🗑")+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
+h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();askDel('+i+')">'+"🗑"+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
 h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste en temps réel (code ami)</button>';return h+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
 function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av};S.profile=null;ren()}
 function newL(){S.tmp={name:"",date:"",store:"",custom:""};S.sheet="new";ren()}
@@ -162,10 +163,20 @@ else rt='<p class="mut">👥 Active le partage temps réel : un code ami sera cr
 return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Partager la liste</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div>'+rt+'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p></div></div>'}
 if(S.sheet=="join")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Rejoindre en temps réel</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div>'+(rtConfigured()?'<p class="mut">Saisis le code ami reçu (6 caractères). La liste se synchronisera en direct avec ton ami.</p><input id="jc" maxlength="12" placeholder="ex : K7P2QX" style="text-transform:uppercase;text-align:center;font-size:1.2rem;letter-spacing:.15em"><button class="btn" onclick="rtJoin()">👥 Rejoindre la liste</button>':'<div class="warn">⏳ <b>Partage temps réel en attente de configuration.</b><br>La configuration Firebase n\'est pas encore branchée dans l\'appli.</div>')+'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p></div></div>';
 if(S.sheet=="valid"){var l=S.lists[S.cur];var shared=!!(l&&l.rtId);var admin=shared&&rtIsAdmin(l);
-return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><h1>✅ Valider la liste ?</h1><p>« '+esc(l?l.name:"")+' » sera rangée dans <b>tes archives</b> avec sa date de validation, ses quantités et son total. Tu pourras la consulter et la réutiliser depuis l\'écran Archives.</p>'
-+(shared?'<div class="warn">👥 <b>Liste partagée :</b> la validation ne concerne que toi'+(admin?' (même en tant qu\'administrateur)':'')+'. Les autres membres gardent la liste active tant qu\'ils ne la valident pas eux-mêmes ; rien n\'est supprimé pour eux.</div>':"")
-+'<button class="btn" onclick="valid()">✅ Oui, valider → Archives</button><button class="btn sec" style="margin-top:8px" onclick="S.sheet=null;ren()">Annuler</button></div></div>'}
-if(S.sheet=="notice")return '<div class="mask"><div class="sheet"><h1>🚫 Liste partagée</h1><p>'+esc(S.notice)+'</p><button class="btn" onclick="S.sheet=null;S.notice=\'\';ren()">J\'ai compris</button></div></div>';
+return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><h1>✅ Valider la liste ?</h1>'
++(admin?'<p><b>Archiver pour tout le monde ?</b> La liste partira dans les archives de tous les membres.</p><p class="mut">« '+esc(l?l.name:"")+' » sera rangée dans les archives de chaque membre, avec ses produits, quantités et total, et disparaîtra des listes actives de tout le monde.</p>'
+:shared?'<p>« '+esc(l?l.name:"")+' » sera rangée dans <b>tes archives uniquement</b>, avec sa date de validation, ses quantités et son total.</p><div class="warn">👥 <b>Liste partagée :</b> cette validation ne concerne que toi, pour toi uniquement. Les autres membres gardent la liste active.</div>'
+:'<p>« '+esc(l?l.name:"")+' » sera rangée dans <b>tes archives</b> avec sa date de validation, ses quantités et son total. Tu pourras la consulter et la réutiliser depuis l\'écran Archives.</p>')
++'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p>'
++'<button class="btn" onclick="valid()">'+(admin?'✅ Oui, archiver pour tout le monde':shared?'✅ Oui, valider pour moi uniquement → Archives':'✅ Oui, valider → Archives')+'</button><button class="btn sec" style="margin-top:8px" onclick="S.sheet=null;ren()">Annuler</button></div></div>'}
+if(S.sheet=="del"){var l=S.lists[S.delIdx];var shared=!!(l&&l.rtId);var admin=shared&&rtIsAdmin(l);
+return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><h1>🗑 Supprimer la liste ?</h1>'
++(admin?'<p><b>Supprimer pour tout le monde ?</b> La liste disparaîtra pour tous les membres.</p><p class="mut">« '+esc(l?l.name:"")+' » sera retirée de l\'application de chaque membre, sans passer par les archives. Le code ami ne pourra plus être utilisé.</p>'
+:shared?'<p>« '+esc(l?l.name:"")+' » sera supprimée <b>pour toi uniquement</b>. Les autres membres gardent la liste, et tu seras retiré de ses membres.</p>'
+:'<p>« '+esc(l?l.name:"")+' » sera définitivement supprimée de ton application.</p>')
++'<p class="mut" id="rtm">'+esc(S.rtMsg)+'</p>'
++'<button class="btn" style="background:linear-gradient(135deg,#dc2626,#991b1b)" onclick="confirmDel()">'+(admin?'🗑 Oui, supprimer pour tout le monde':shared?'🗑 Oui, supprimer pour moi uniquement':'🗑 Oui, supprimer')+'</button><button class="btn sec" style="margin-top:8px" onclick="S.sheet=null;ren()">Annuler</button></div></div>'}
+if(S.sheet=="notice")return '<div class="mask"><div class="sheet"><h1>'+esc(S.noticeTitle||"🚫 Liste partagée")+'</h1><p>'+esc(S.notice)+'</p><button class="btn" onclick="S.sheet=null;S.notice=\'\';ren()">J\'ai compris</button></div></div>';
 if(S.sheet=="imp")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Importer une liste</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div><p class="mut">Colle le code reçu d’un ami.</p><textarea id="ic" placeholder="TDC1:..."></textarea><button class="btn" onclick="doImp()">Importer</button><p class="mut" id="im"></p></div></div>';
 if(S.sheet=="det"){var l=S.det;var by={};l.items.forEach(function(i){var c=i.c||"Autres";(by[c]=by[c]||[]).push(i)});
 var h='<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>'+esc(l.name)+'</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+(l.vdate?' · ✅ validée le '+esc(l.vdate):'')+'</div><p class="mut">Vue complète (lecture seule)</p>';
@@ -179,8 +190,42 @@ function createL(){kn();var t=S.tmp;var n=t.name.trim();if(!n){$("#ln").style.bo
 var st=t.custom.trim()||t.store;
 if(S.sheet=="edit"){var l=S.lists[S.cur];l.name=n;l.date=t.date;l.store=st;S.sheet=null;save();rtPush(l);ren();return}
 S.lists.unshift({name:n,date:t.date,store:st,items:[]});S.sheet=null;save();openL(0)}
-function delL(i){if(S.lists[i].ask){rtUnsub(S.lists[i]);S.lists.splice(i,1);save();ren();return}
-S.lists.forEach(function(l){l.ask=0});S.lists[i].ask=1;ren();setTimeout(function(){if(S.lists[i]){S.lists[i].ask=0;ren()}},2500)}
+function askDel(i){S.delIdx=i;S.rtMsg="";S.sheet="del";ren()}
+function stripRt(l){delete l.rtId;delete l.rtOwner;delete l.rtOwnerPseudo;delete l.rtMembers;delete l.rtBanned;delete l.rtStatus;delete l.rtStatusBy;delete l.rtStatusAt;return l}
+function removeLocalList(l){var i=S.lists.indexOf(l);if(i>-1)S.lists.splice(i,1);
+if(S.view==="list"&&(S.cur===i||S.cur===null||!S.lists[S.cur])){S.view="home";S.cur=null}}
+function archiveLocal(l,msg){var code=l.rtId||"";rtUnsub(l);removeLocalList(l);
+if(code){S.gone=S.gone||{};S.gone[code]="archived";l.archivedCode=code}
+stripRt(l);l.vdate=new Date().toLocaleDateString("fr-FR");l.ask=0;
+if(!S.arch.some(function(a){return code&&a.archivedCode===code}))S.arch.unshift(l);
+S.sheet=null;S.archMsg=msg;save();S.view="arch";ren();window.scrollTo(0,0)}
+function delLocal(i){
+  var l=S.lists[i];if(!l){S.sheet=null;ren();return}
+  if(l.rtId&&RT.uid&&!rtIsAdmin(l)){
+    rtPatchDoc(l.rtId,{members:{},updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+      ["members."+RT.uid,"updatedBy","updatedByPseudo","updatedAt"]).catch(function(){});
+  }
+  rtUnsub(l);S.lists.splice(i,1);S.sheet=null;S.delIdx=null;
+  if(S.view==="list"){S.view="home";S.cur=null}
+  save();ren();window.scrollTo(0,0);
+}
+function confirmDel(){
+  var i=S.delIdx,l=S.lists[i];if(!l){S.sheet=null;ren();return}
+  if(!(l.rtId&&rtIsAdmin(l))){delLocal(i);return}
+  var code=l.rtId,name=l.name;
+  rtSay("Suppression pour tout le monde…");
+  rtPatchDoc(code,{status:"deleted",statusBy:myPseudo(),statusAt:new Date(),
+    updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+    ["status","statusBy","statusAt","updatedBy","updatedByPseudo","updatedAt"]).then(function(){
+    S.gone=S.gone||{};S.gone[code]="deleted";
+    rtUnsub(l);removeLocalList(l);S.delIdx=null;
+    S.noticeTitle="🗑 Liste supprimée";
+    S.notice="Tu as supprimé la liste « "+name+" » pour tout le monde. Elle va disparaître de l'application de tous les membres.";
+    S.sheet="notice";save();ren();window.scrollTo(0,0);
+  }).catch(function(e){
+    rtSay("⚠️ Suppression impossible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). La liste n'a pas été supprimée, réessaie avec une connexion internet.");
+  });
+}
 function openL(i){S.cur=i;S.view="list";S.q="";S.tab="cat";ren();window.scrollTo(0,0)}
 function det(l){S.det=l;S.sheet="det";ren()}
 function has(l,n){return l.items.some(function(i){return i.n==n})}
@@ -192,7 +237,8 @@ h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="S
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
 l.items.forEach(function(it,j){h+='<div class="it '+(it.done?"done":"")+'" onclick="chk('+j+')"><div class="cb">'+(it.done?"✓":"")+'</div><span class="n" style="flex:1;min-width:0">'+esc(it.n)+byline(it)+(qty(it)>1&&it.p?'<div class="by">'+mo(it.p)+' / pièce</div>':"")+'</span>'+qtyCtl(j,qty(it))+'<span class="pr">'+(it.p?mo(it.p*qty(it)):"")+'</span><button class="x" title="Retirer complètement" onclick="event.stopPropagation();rm('+j+')">✕</button></div>'});
 h+='<div class="card row sp"><span class="mut">Cochés</span><b>'+pr[0]+' / '+pr[1]+'</b></div>';
-if(l.items.length)h+='<button class="btn" onclick="askValid()">✅ Valider la liste → Archives</button><p class="mut" style="text-align:center">La liste validée part dans tes archives, tu pourras la réutiliser.</p>';
+if(l.items.length){var _adm=l.rtId&&rtIsAdmin(l);h+='<button class="btn" onclick="askValid()">'+(_adm?'✅ Valider la liste → Archives (pour tout le monde)':l.rtId?'✅ Valider pour moi uniquement → Archives':'✅ Valider la liste → Archives')+'</button><p class="mut" style="text-align:center">'+(_adm?'En tant qu\'administrateur, l\'archivage concernera tous les membres.':l.rtId?'La validation ne concernera que toi.':'La liste validée part dans tes archives, tu pourras la réutiliser.')+'</p>'}
+h+='<button class="btn sec" style="margin-top:10px;color:#f87171" onclick="askDel(S.cur)">🗑 Supprimer la liste'+(l.rtId&&rtIsAdmin(l)?' (pour tout le monde)':l.rtId?' (pour moi uniquement)':'')+'</button>';
 return h}
 h+='<input id="sq" placeholder="🔍 Rechercher un produit…" value="'+esc(S.q)+'" oninput="srch(this.value)">';
 Object.keys(CAT).forEach(function(c){var ps=CAT[c].filter(function(p){return !q||p[0].toLowerCase().indexOf(q)>-1});if(!ps.length)return;
@@ -208,10 +254,24 @@ function tog(el){var n=el.dataset.n,l=S.lists[S.cur],k=-1;l.items.forEach(functi
 function addC(){var n=S.q.trim();if(!n)return;var p=parseFloat(($("#cp")||{}).value)||0;S.lists[S.cur].items.push({n:n,p:p,c:"✏️ Mes produits",done:false,q:1,by:myPseudo()});S.q="";save();rtPush(S.lists[S.cur]);ren()}
 function chk(j){var it=S.lists[S.cur].items[j];it.done=!it.done;it.doneBy=it.done?myPseudo():"";save();rtPush(S.lists[S.cur]);ren()}
 function rm(j){S.lists[S.cur].items.splice(j,1);save();rtPush(S.lists[S.cur]);ren()}
-function askValid(){S.sheet="valid";ren()}
-function valid(){var wasShared=!!(S.lists[S.cur]&&S.lists[S.cur].rtId);var l=S.lists.splice(S.cur,1)[0];rtUnsub(l);delete l.rtId;delete l.rtOwner;delete l.rtOwnerPseudo;delete l.rtMembers;delete l.rtBanned;l.vdate=new Date().toLocaleDateString("fr-FR");l.ask=0;S.arch.unshift(l);S.sheet=null;
-S.archMsg="✅ Liste « "+l.name+" » validée et rangée dans les archives"+(wasShared?" (pour toi uniquement : les autres membres gardent la liste active)":"")+".";
-save();S.view="arch";ren();window.scrollTo(0,0)}
+function askValid(){S.rtMsg="";S.sheet="valid";ren()}
+function valid(){
+  var l=S.lists[S.cur];if(!l){S.sheet=null;ren();return}
+  var shared=!!l.rtId,admin=shared&&rtIsAdmin(l);
+  if(!admin){
+    archiveLocal(l,"✅ Liste « "+l.name+" » validée et rangée dans les archives"+(shared?" (pour toi uniquement : les autres membres gardent la liste active)":"")+".");
+    return;
+  }
+  var code=l.rtId,name=l.name;
+  rtSay("Archivage pour tout le monde…");
+  rtPatchDoc(code,{status:"archived",statusBy:myPseudo(),statusAt:new Date(),
+    updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+    ["status","statusBy","statusAt","updatedBy","updatedByPseudo","updatedAt"]).then(function(){
+    archiveLocal(l,"✅ Liste « "+name+" » archivée pour tout le monde : elle est rangée dans tes archives et partira aussi dans celles de tous les membres.");
+  }).catch(function(e){
+    rtSay("⚠️ Archivage impossible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). La liste n'a pas été archivée, réessaie avec une connexion internet.");
+  });
+}
 function arch(){var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><h1 class="logo" style="margin:0">Archives ('+S.arch.length+')</h1></div><p class="mut">Tes listes validées, rangées ici avec leur date, leurs quantités et leur total.</p>'
 +(S.archMsg?'<div class="upd"><b>'+esc(S.archMsg)+'</b><div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="S.archMsg=\'\';S.view=\'home\';ren()">← Retour à mes listes</button><button class="btn sec sm" onclick="S.archMsg=\'\';ren()">OK</button></div></div>':"");
 if(!S.arch.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">🗂</div><p class="mut">Aucune liste archivée.<br>Valide une liste pour la retrouver ici.</p></div>';
@@ -237,14 +297,16 @@ try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"
    - « temps réel » par interrogation légère toutes les 3 s,
      uniquement quand l'appli est visible.
    Repli propre : sans config ou hors ligne, tout reste local.
-   v1.5 : membres {uid:{pseudo,avatar}} (anciennes valeurs string
+   v1.6 : statut partagé archived/deleted par l'admin
+   (archivage/suppression pour tout le monde, document conservé
+   car les règles interdisent delete). v1.5 : membres {uid:{pseudo,avatar}} (anciennes valeurs string
    acceptées), badge admin pour le créateur (owner), exclusion
    par l'admin via members/banned. Note : les règles Firestore
    actuelles autorisent tout utilisateur authentifié à mettre à
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
-var APP_VERSION="1.5";
+var APP_VERSION="1.6";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -328,12 +390,38 @@ function membersHtml(l,inShare){
 function rtStoreMeta(l,d){
   l.rtOwner=String(d.owner||"");l.rtOwnerPseudo=String(d.ownerPseudo||"");
   l.rtMembers=normMembers(d.members);l.rtBanned=normBanned(d.banned);
+  l.rtStatus=String(d.status||"active");l.rtStatusBy=String(d.statusBy||"");
+  l.rtStatusAt=d.statusAt?String(d.statusAt):"";
+}
+function rtStatusOf(d){var st=String((d&&d.status)||"active");return (st==="archived"||st==="deleted")?st:"active"}
+function rtApplyStatus(l,d){
+  var st=rtStatusOf(d);if(st==="active")return false;
+  var code=l.rtId,by=String(d.statusBy||l.rtOwnerPseudo||"L'administrateur");
+  var mine=(by===myPseudo());
+  S.gone=S.gone||{};S.gone[code]=st;
+  if(st==="archived"){
+    l.name=d.name||l.name;l.date=d.date||"";l.store=d.store||"";l.items=cleanItems(d.items);
+    var when=d.statusAt?new Date(d.statusAt):new Date();
+    if(isNaN(when.getTime()))when=new Date();
+    rtUnsub(l);removeLocalList(l);l.archivedCode=code;stripRt(l);
+    l.vdate=when.toLocaleDateString("fr-FR");l.ask=0;
+    if(!S.arch.some(function(a){return a.archivedCode===code}))S.arch.unshift(l);
+    S.noticeTitle="🗂 Liste archivée";
+    S.notice=(mine?"Tu as archivé":by+" a archivé")+" cette liste pour tout le monde. « "+l.name+" » a été déplacée dans tes archives.";
+  }else{
+    var name=d.name||l.name;
+    rtUnsub(l);removeLocalList(l);
+    S.noticeTitle="🗑 Liste supprimée";
+    S.notice=(mine?"Tu as supprimé":by+" a supprimé")+" cette liste pour tout le monde. « "+name+" » a été retirée de ton application.";
+  }
+  S.sheet="notice";save();ren();window.scrollTo(0,0);
+  return true;
 }
 function rtKicked(l){
   var code=l.rtId;rtUnsub(l);
   var i=S.lists.indexOf(l);if(i>-1)S.lists.splice(i,1);
   if(S.view==="list"){S.view="home";S.cur=null}
-  S.notice="Tu as été retiré de la liste « "+(l.name||"partagée")+" » par l'administrateur. Elle a été retirée de ton application.";
+  S.noticeTitle="🚫 Liste partagée";S.notice="Tu as été retiré de la liste « "+(l.name||"partagée")+" » par l'administrateur. Elle a été retirée de ton application.";
   S.sheet="notice";save();ren();window.scrollTo(0,0);
 }
 function byline(i){var t=[];if(i.by)t.push("ajouté par "+i.by);if(i.done&&i.doneBy)t.push("coché par "+i.doneBy);return t.length?' <span class="by">('+esc(t.join(" · "))+')</span>':""}
@@ -494,10 +582,10 @@ function rtShare(){
         rtFail(rtErr("code-collision",0));
       },function(e){
         if(!e||e.status!==404){rtFail(e);return}
-        var data=rtPayload(l);data.owner=RT.uid;data.ownerPseudo=myPseudo();data.banned={};
+        var data=rtPayload(l);data.owner=RT.uid;data.ownerPseudo=myPseudo();data.banned={};data.status="active";data.statusBy=myPseudo();data.statusAt=new Date();
         data.createdAt=new Date();
         rtPatchDoc(code,data,Object.keys(data),"currentDocument.exists=false").then(function(){
-          l.rtId=code;l.rtOwner=RT.uid;l.rtOwnerPseudo=myPseudo();l.rtMembers=data.members;l.rtBanned={};save();rtSubscribe(l);
+          l.rtId=code;l.rtOwner=RT.uid;l.rtOwnerPseudo=myPseudo();l.rtMembers=data.members;l.rtBanned={};l.rtStatus="active";l.rtStatusBy=myPseudo();save();rtSubscribe(l);
           rtSay("✅ Partage temps réel actif ! Donne le code "+code+" à ton ami.");ren();
         }).catch(function(e2){
           if(e2&&e2.status===409&&++tries<8)return attempt();
@@ -517,6 +605,11 @@ function rtJoin(){
   rtSay("Recherche de la liste "+code+"…");
   rtInit().then(function(){
     return rtGetDoc(code).then(function(d){
+      var st=rtStatusOf(d);
+      if(st==="archived"){S.gone=S.gone||{};S.gone[code]="archived";save();
+        rtSay("🗂 Cette liste a été archivée par l'administrateur, elle ne peut plus être rejointe.");return}
+      if(st==="deleted"){S.gone=S.gone||{};S.gone[code]="deleted";save();
+        rtSay("🗑 Cette liste a été supprimée par l'administrateur, elle ne peut plus être rejointe.");return}
       if(RT.uid&&normBanned(d.banned)[RT.uid]){
         rtSay("🚫 Tu as été retiré de cette liste par l'administrateur, tu ne peux pas la rejoindre à nouveau.");return}
       var l={name:d.name||"Liste partagée",date:d.date||"",store:d.store||"",
@@ -536,8 +629,9 @@ function rtJoin(){
   }).catch(rtFail);
 }
 function rtApplyRemote(l,d){
+  if(rtApplyStatus(l,d))return;
   if(RT.uid&&normBanned(d.banned)[RT.uid]){rtKicked(l);return}
-  var before=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned});
+  var before=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned,st:l.rtStatus});
   rtStoreMeta(l,d);
   if(RT.uid&&JSON.stringify(l.rtMembers[RT.uid])!==JSON.stringify(myMember())){
     l.rtMembers[RT.uid]=myMember();
@@ -545,7 +639,7 @@ function rtApplyRemote(l,d){
     rtPatchDoc(l.rtId,{members:pm,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
       ["members."+RT.uid,"updatedBy","updatedByPseudo","updatedAt"]).catch(function(){});
   }
-  var metaChanged=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned})!==before;
+  var metaChanged=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned,st:l.rtStatus})!==before;
   var remote={name:d.name||l.name,date:d.date||"",store:d.store||"",items:cleanItems(d.items)};
   var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items)};
   if(JSON.stringify(remote)===JSON.stringify(local)&&!metaChanged){save();return}
@@ -595,6 +689,7 @@ function rtUnsub(l){
 function rtPush(l){
   if(!l||!l.rtId||!rtConfigured())return;
   if(RT.uid&&l.rtBanned&&l.rtBanned[RT.uid])return;
+  if(l.rtStatus&&l.rtStatus!=="active")return;
   var code=l.rtId;
   clearTimeout(RT.timers[code]);
   RT.timers[code]=setTimeout(function(){
@@ -663,38 +758,97 @@ function accountHtml(){
   }else{
     h+='<div class="mut" style="margin:4px 0">Tu es en <b>invité anonyme</b> : tes listes restent sur cet appareil. Connecte-toi avec Google pour sauvegarder ton profil, tes listes et tes archives en ligne et les retrouver sur un autre appareil.</div>';
     if(googleConfigured()){
-      h+='<div id="gbtn" style="margin-top:8px"></div>'
-        +'<button class="btn" style="margin-top:8px" onclick="googleLogin()">Se connecter avec Google</button>';
+      h+='<div id="gbtn" style="margin-top:8px;min-height:44px;display:flex;justify-content:center"></div>'
+        +'<div class="mut" id="gmsg" style="margin-top:6px">'+esc(S.cloudMsg||"")+'</div>'
+        +'<button class="btn sec" style="margin-top:8px" onclick="googleLogin()">Se connecter avec Google</button>';
     }else{
       h+='<div class="warn">⏳ <b>Connexion Google bientôt disponible.</b><br>Elle sera activée dès que la configuration Google sera branchée. En attendant, tout fonctionne en invité comme avant.</div>';
     }
-    if(S.cloudMsg)h+='<div class="mut">'+esc(S.cloudMsg)+'</div>';
+    if(!googleConfigured()&&S.cloudMsg)h+='<div class="mut">'+esc(S.cloudMsg)+'</div>';
   }
   return h+'</div>';
 }
+var GIS={init:false,loading:false,queue:[]};
+function gMsg(m){
+  S.cloudMsg=m||"";
+  var e=document.getElementById("gmsg");
+  if(e)e.textContent=S.cloudMsg;
+  /* Pas de ren() ici : reconstruire le DOM effacerait le bouton
+     Google rendu par GIS dans #gbtn (bug v1.5). */
+}
+function gisReason(n){
+  var r="";
+  try{
+    if(n&&n.getNotDisplayedReason)r=n.getNotDisplayedReason();
+    else if(n&&n.getSkippedReason)r=n.getSkippedReason();
+    else if(n&&n.getDismissedReason)r=n.getDismissedReason();
+  }catch(e){}
+  return String(r||"");
+}
+function gisPromptMsg(n){
+  var r=gisReason(n),origin=(location.origin&&location.origin!=="null")?location.origin:"cette origine";
+  if(r==="invalid_client"||r==="missing_client_id"||r.indexOf("origin")>-1)
+    return "⚠️ Connexion Google refusée : l'origine "+origin+" n'est pas autorisée pour ce client OAuth. Ajoute-la dans Google Cloud Console (Identifiants → client OAuth Web → Origines JavaScript autorisées), puis réessaie.";
+  if(r==="browser_not_supported")
+    return "⚠️ Ce navigateur/WebView ne prend pas en charge la fenêtre Google. Essaie le bouton Google ci-dessus, ou ouvre la version web dans Chrome/Safari.";
+  if(r==="opt_out_or_no_session"||r==="suppressed_by_user"||r==="user_cancel"||r==="tap_outside")
+    return "Touche le bouton Google ci-dessus pour te connecter.";
+  if(r==="credential_returned")return "";
+  return "Touche le bouton Google ci-dessus pour te connecter."+(r?" ("+r+")":"");
+}
 function gisLoad(cb){
   if(window.google&&google.accounts&&google.accounts.id)return cb();
+  GIS.queue.push(cb);
+  if(GIS.loading)return;
+  GIS.loading=true;
   var sc=document.createElement("script");
   sc.src="https://accounts.google.com/gsi/client";sc.async=true;
-  sc.onload=cb;sc.onerror=function(){S.cloudMsg="⚠️ Impossible de charger la connexion Google. Vérifie ta connexion internet.";ren()};
+  sc.onload=function(){GIS.loading=false;var q=GIS.queue;GIS.queue=[];q.forEach(function(f){try{f()}catch(e){}})};
+  sc.onerror=function(){GIS.loading=false;GIS.queue=[];
+    gMsg("⚠️ Impossible de charger la connexion Google (réseau ou blocage). Vérifie ta connexion internet, puis touche à nouveau « Se connecter avec Google ».")};
   document.head.appendChild(sc);
 }
+function gisInit(){
+  if(GIS.init)return true;
+  google.accounts.id.initialize({client_id:GOOGLE_WEB_CLIENT_ID,callback:function(resp){
+    if(resp&&resp.credential)googleExchange(resp.credential);
+    else gMsg("⚠️ Connexion Google annulée ou refusée. Touche le bouton Google pour réessayer.");
+  }});
+  GIS.init=true;return true;
+}
+function mountGoogleButton(){
+  if(!googleConfigured()||(S.account&&S.account.provider==="google"))return;
+  var el=document.getElementById("gbtn");
+  if(!el||el.dataset.gisRendered)return;
+  gisLoad(function(){
+    var el2=document.getElementById("gbtn");
+    if(!el2||el2.dataset.gisRendered)return;
+    try{
+      gisInit();
+      el2.innerHTML="";
+      google.accounts.id.renderButton(el2,{theme:"filled_black",size:"large",text:"signin_with",shape:"pill",width:320});
+      el2.dataset.gisRendered="1";
+    }catch(e){
+      gMsg("⚠️ Le bouton Google n'a pas pu s'afficher ("+((e&&e.message)||"erreur")+") : l'origine "+((location.origin&&location.origin!=="null")?location.origin:"actuelle")+" est peut-être non autorisée dans Google Cloud Console. Tu restes en invité, rien n'est perdu.");
+    }
+  });
+}
 function googleLogin(){
-  if(!googleConfigured()){S.cloudMsg="⏳ Connexion Google bientôt disponible.";ren();return}
-  S.cloudMsg="Ouverture de la connexion Google…";ren();
+  if(!googleConfigured()){gMsg("⏳ Connexion Google bientôt disponible.");return}
+  gMsg("Ouverture de la connexion Google…");
+  mountGoogleButton();
   gisLoad(function(){
     try{
-      google.accounts.id.initialize({client_id:GOOGLE_WEB_CLIENT_ID,callback:function(resp){
-        if(resp&&resp.credential)googleExchange(resp.credential);
-        else{S.cloudMsg="⚠️ Connexion Google annulée ou refusée.";ren()}
-      }});
-      var el=document.getElementById("gbtn");
-      if(el)google.accounts.id.renderButton(el,{theme:"filled_black",size:"large",text:"signin_with",shape:"pill"});
+      gisInit();
+      mountGoogleButton();
       google.accounts.id.prompt(function(n){
-        if(n&&(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()))
-          S.cloudMsg="Touche le bouton Google ci-dessus pour te connecter.",ren();
+        if(n&&((n.isNotDisplayed&&n.isNotDisplayed())||(n.isSkippedMoment&&n.isSkippedMoment())||(n.isDismissedMoment&&n.isDismissedMoment()))){
+          var msg=gisPromptMsg(n);if(msg)gMsg(msg);
+        }
       });
-    }catch(e){S.cloudMsg="⚠️ Connexion Google indisponible pour le moment.";ren()}
+    }catch(e){
+      gMsg("⚠️ Connexion Google indisponible ("+((e&&e.message)||"erreur")+") : vérifie que l'origine "+((location.origin&&location.origin!=="null")?location.origin:"actuelle")+" est autorisée dans Google Cloud Console. Tu restes en invité.");
+    }
   });
 }
 function googleExchange(credential){
@@ -743,7 +897,7 @@ function cloudData(){
       if(m.avatar.indexOf("data:")===0)m.avatar="🙂";c.rtMembers[u]=m});
     return c}
   return{schema:1,profile:S.profile,lists:S.lists.map(stripList),arch:S.arch.map(stripList),
-    sharedCodes:S.lists.filter(function(l){return l.rtId}).map(function(l){return l.rtId}),
+    sharedCodes:S.lists.filter(function(l){return l.rtId}).map(function(l){return l.rtId}),gone:S.gone||{},
     updatedAt:new Date()};
 }
 function cloudQueue(){
@@ -780,10 +934,14 @@ function cloudRestore(){
         (cloud||[]).forEach(function(l){seen[keyL(l)]=1;out.push(l)});
         (local||[]).forEach(function(l){if(!seen[keyL(l)])out.push(l)});
         return out}
+      S.gone=Object.assign({},d.gone||{},S.gone||{});
       if(d.profile)S.profile=d.profile;
-      S.lists=merge(S.lists,d.lists);
-      S.arch=merge(S.arch,d.arch);
-      try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch}));
+      S.lists=merge(S.lists,d.lists).filter(function(l){return !(l.rtId&&S.gone[l.rtId])});
+      var seenArch={};
+      S.arch=merge(S.arch,d.arch).filter(function(a){
+        var k=a.archivedCode?("ac:"+a.archivedCode):keyL(a)+"|"+(a.vdate||"");
+        if(seenArch[k])return false;seenArch[k]=1;return true});
+      try{localStorage.setItem("tdc",JSON.stringify({profile:S.profile,lists:S.lists,arch:S.arch,gone:S.gone||{}}));
         localStorage.setItem("tdc_local_updated",String(cloudAt))}catch(e){}
       S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)});
       ren();
@@ -803,5 +961,6 @@ function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
 window.addEventListener("online",function(){rtBoot()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")Object.keys(RT.subs).forEach(rtPoll)});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
+try{rtAuthLoad()}catch(e){}
 ren();rtBoot();
 </script></body></html>
