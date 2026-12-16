@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Note : le clavier ne s'ouvre plus tout seul chez les autres membres et la page ne défile plus quand quelqu'un écrit."
+  "notes": "Notifications personnalisées : envoie ton message à tout le monde ou aux membres d'une liste, reçu sur l'écran quand l'appli est ouverte."
 }

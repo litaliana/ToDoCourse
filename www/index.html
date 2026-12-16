@@ -87,6 +87,7 @@ input,textarea,select{max-width:100%}
 .fab{max-width:calc(100vw - 32px)}
 .code{overflow-wrap:anywhere}
 .noteTxt{height:190px;font-family:inherit;font-size:1rem;line-height:1.45;resize:vertical}.noteLockBar{background:#2a1a4a;border:1px solid var(--pr);color:#e9d5ff;border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700}.noteTxt[readonly]{opacity:.75;border-color:var(--pr)}.noteStash{background:#2a1a12;border:1px solid #92400e;color:#fde68a;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.9rem;overflow-wrap:anywhere}
+.notifyBanner{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 24px));z-index:30;background:linear-gradient(135deg,#3b0764,#241447);border:1px solid var(--pr);border-radius:18px;padding:14px 16px;box-shadow:0 14px 34px #000a;display:none}.notifyBanner.show{display:block;animation:sheetup .22s ease}.notifyBanner b{color:#e9d5ff}.notifyBanner .x{float:right}.notifyTxt{height:74px;font-family:inherit;font-size:1rem}.toggleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .noteView{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:8px;line-height:1.45}
 .tabs .chip{min-width:0;padding-left:8px;padding-right:8px}
 @media (max-width:480px){
@@ -99,7 +100,7 @@ input,textarea,select{max-width:100%}
   .memb{gap:8px}
   .kick,.readmit{padding:6px 8px}
 }
-</style></head><body><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+</style></head><body><div id="notifyBanner" class="notifyBanner" role="alert"></div><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 /* ============================================================
    CONFIGURATION FIREBASE — À REMPLIR PAR NIKIE
@@ -146,7 +147,7 @@ var RAW={"🍎 Fruits":"Pommes:2.5,Bananes:1.9,Oranges:2.2,Citrons:2.5,Fraises:3
 var CAT={};Object.keys(RAW).forEach(function(k){CAT[k]=RAW[k].split(",").map(function(x){var j=x.lastIndexOf(":");return[x.slice(0,j),parseFloat(x.slice(j+1))]})});
 var STORES=["Aldi","Lidl","Carrefour","Leclerc","Auchan","Intermarché","Monoprix"];
 var AV=["🦊","🐼","🦄","🐙","🐱","🐶","🦁","🐸","🌸","⚡","🚀","👾"];
-var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null};
+var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null,notifyMsg:"",notifyScope:"all"};
 try{var r=localStorage.getItem("tdc");if(r){var o=JSON.parse(r);S.profile=o.profile;S.lists=o.lists||[];S.arch=o.arch||[];S.gone=o.gone||{}}}catch(e){}
 try{S.account=JSON.parse(localStorage.getItem("tdc_account")||"null")}catch(e){}
 function logo(z){return '<svg width="'+z+'" height="'+z+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241447"/><stop offset="1" stop-color="#09070f"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".55"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient><linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="270" r="230" fill="url(#gl)"/><path d="M180 200V184A76 64 0 0 1 332 184V200" fill="none" stroke="#ede9fe" stroke-width="20" stroke-linecap="round"/><polygon points="171,226 341,226 364,380 148,380" fill="url(#bag)" stroke="url(#bag)" stroke-width="60" stroke-linejoin="round"/><line x1="160" y1="240" x2="352" y2="240" stroke="#fff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/><polyline points="204,318 242,356 312,280" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M398 128L405 150L427 157L405 164L398 186L391 164L369 157L391 150Z" fill="#f5f3ff"/></svg>'}
@@ -162,10 +163,12 @@ function qtyCtl(j,q){return '<span class="qty" onclick="event.stopPropagation()"
 function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Math.min(50,Math.max(1,qty(it)+d));save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
 function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
 function avh(a,fb){a=String(a||"");fb=String(fb||"🙂");var f=/^(data:image\/|https?:\/\/)/i.test(fb)?"🙂":fb;return /^(data:image\/|https?:\/\/)/i.test(a)?'<img src="'+esc(a)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\''+esc(f)+'\'))">':esc(a||fb)}
-function ren(){var ae=document.activeElement,keepNote=null;
+function ren(){var ae=document.activeElement,keepNote=null,keepNotify=null;
 if(ae&&ae.id==="noteTxt"&&typeof noteBusy==="function"&&noteBusy())keepNote={v:ae.value,a:ae.selectionStart,b:ae.selectionEnd,y:window.scrollY};
+var _nt=document.getElementById("notifyTxt");if(_nt&&_nt.value)keepNotify={v:_nt.value,f:ae===_nt,y:window.scrollY};
 var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
 if(keepNote){var ne=document.getElementById("noteTxt");if(ne){ne.value=keepNote.v;try{ne.focus({preventScroll:true})}catch(e){ne.focus()}try{ne.setSelectionRange(keepNote.a,keepNote.b)}catch(e){}window.scrollTo(0,keepNote.y)}}
+if(keepNotify){var _nn=document.getElementById("notifyTxt");if(_nn){_nn.value=keepNotify.v;if(keepNotify.f){try{_nn.focus({preventScroll:true})}catch(e){}window.scrollTo(0,keepNotify.y)}}}
 if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
 function prefillFromGoogle(){
   /* Pré-remplit pseudo/avatar depuis le compte Google sans écraser
@@ -206,7 +209,7 @@ h+='<div class="row sp"><h1 class="logo">Mes listes</h1><button class="btn sec s
 if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">📝</div><p class="mut">Aucune liste pour le moment.<br>Crée ta première liste de courses !</p></div>';
 S.lists.forEach(function(l,i){var pr=prog(l);var pc=pr[1]?pr[0]/pr[1]*100:0;
 h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();askDel('+i+')">'+"🗑"+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
-h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
+h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+notifyHtml(null)+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
 function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av};S.profile=null;ren()}
 function newL(){S.tmp={name:"",date:"",store:"",custom:""};S.sheet="new";ren()}
 function editL(){var l=S.lists[S.cur],c=STORES.indexOf(l.store)<0?l.store||"":"";S.tmp={name:l.name,date:l.date||"",store:c?"":l.store||"",custom:c};S.sheet="edit";ren()}
@@ -248,7 +251,7 @@ var st=t.custom.trim()||t.store;
 if(S.sheet=="edit"){var l=S.lists[S.cur];l.name=n;l.date=t.date;l.store=st;S.sheet=null;save();rtPush(l);ren();return}
 S.lists.unshift({name:n,date:t.date,store:st,items:[],note:"",noteBy:"",noteAt:""});S.sheet=null;save();openL(0)}
 function askDel(i){S.delIdx=i;S.rtMsg="";S.sheet="del";ren()}
-function stripRt(l){delete l.rtNoteLock;delete l.rtId;delete l.rtOwner;delete l.rtOwnerPseudo;delete l.rtMembers;delete l.rtBanned;delete l.rtStatus;delete l.rtStatusBy;delete l.rtStatusAt;return l}
+function stripRt(l){delete l.rtNoteLock;delete l.rtNotify;delete l.rtId;delete l.rtOwner;delete l.rtOwnerPseudo;delete l.rtMembers;delete l.rtBanned;delete l.rtStatus;delete l.rtStatusBy;delete l.rtStatusAt;return l}
 function removeLocalList(l){var i=S.lists.indexOf(l);if(i>-1)S.lists.splice(i,1);
 if(S.view==="list"&&(S.cur===i||S.cur===null||!S.lists[S.cur])){S.view="home";S.cur=null}}
 function archiveLocal(l,msg){var code=l.rtId||"";rtUnsub(l);removeLocalList(l);
@@ -290,7 +293,7 @@ function has(l,n){return l.items.some(function(i){return i.n==n})}
 function list(){var l=S.lists[S.cur],q=S.q.toLowerCase().trim();var pr=prog(l);var bu=S.profile.bu;
 var h='<div class="top"><button class="back" onclick="goHome()">←</button><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div></div><button class="back" onclick="editL()" title="Modifier">✏️</button></div>';
 h+='<div class="card row sp"><div><div class="mut">Total estimé</div><b style="font-size:1.2rem">'+mo(tot(l))+'</b>'+(bu?'<div class="mut">Budget : '+bu+' €</div>':'')+'</div><div class="row"><button class="btn sec sm" onclick="S.sheet=\'share\';ren()">🔗 Partager</button><button class="btn sm" onclick="det(S.lists[S.cur])">📋 Détails</button></div></div>';
-if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>';
+if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false)+notifyHtml(l);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>'+notifyHtml(null);else h+='<div class="card"><b>🔔 Notifications</b><div class="mut" style="margin-top:4px">Cette liste est locale : partage-la avec un code ami pour notifier ses membres, ou envoie une notification à tout le monde depuis l\'accueil.</div></div>';
 h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="openTab(\'cat\')">Catalogue</button><button id="tabMy" class="chip '+(S.tab=="my"?"on":"")+'" onclick="openTab(\'my\')">Ma liste ('+pr[1]+')</button><button id="tabNote" class="chip '+(S.tab=="note"?"on":"")+'" onclick="openTab(\'note\')">📝 Note'+(noteOf(l)?' ●':'')+'</button></div>';
 if(S.tab=="note")return h+noteHtml(l);
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
@@ -625,7 +628,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.3";
+var APP_VERSION="2.4";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -711,6 +714,7 @@ function rtStoreMeta(l,d){
   l.rtMembers=normMembers(d.members);l.rtBanned=normBanned(d.banned);
   l.rtStatus=String(d.status||"active");l.rtStatusBy=String(d.statusBy||"");
   l.rtStatusAt=d.statusAt?String(d.statusAt):"";
+  l.rtNotify=normNotifyQueue(d.notify);
 }
 function rtStatusOf(d){var st=String((d&&d.status)||"active");return (st==="archived"||st==="deleted")?st:"active"}
 function rtApplyStatus(l,d){
@@ -958,6 +962,7 @@ function rtJoin(){
 function rtApplyRemote(l,d){
   if(rtApplyStatus(l,d))return;
   if(RT.uid&&normBanned(d.banned)[RT.uid]){rtKicked(l);return}
+  notifyRemote(l,d);
   var before=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned,st:l.rtStatus});
   rtStoreMeta(l,d);
   if(RT.uid&&JSON.stringify(l.rtMembers[RT.uid])!==JSON.stringify(myMember())){
@@ -1381,7 +1386,7 @@ function googleLogout(){
   ren();
 }
 function cloudData(){
-  function stripList(l){var c=JSON.parse(JSON.stringify(l));delete c.ask;delete c.rtNoteLock;
+  function stripList(l){var c=JSON.parse(JSON.stringify(l));delete c.ask;delete c.rtNoteLock;delete c.rtNotify;
     if(c.rtMembers)Object.keys(c.rtMembers).forEach(function(u){
       var m=normMember(c.rtMembers[u]);
       if(m.avatar.indexOf("data:")===0)m.avatar="🙂";c.rtMembers[u]=m});
@@ -1464,15 +1469,224 @@ function refreshAccountPhoto(){
       S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});}
   }).catch(function(){});
 }
-function rtBoot(){if(!rtConfigured())return;S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
+
+/* ============================================================
+   NOTIFICATIONS PERSONNALISÉES (v2.4, appli ouverte)
+   - Globales : document broadcast/global, file `queue` (10 max),
+     lu par polling par toutes les applis ouvertes.
+   - Par liste : champ `notify` (file, 10 max) dans
+     sharedLists/<code>, lu par le polling existant.
+   Chaque notification a un id unique ; les ids vus sont
+   persistés localement (tdc_notify_seen) : pas de doublon, pas
+   de renotification au rechargement, pas d'auto-notification.
+   Première lecture d'un canal : ligne de base silencieuse
+   (on ne notifie pas l'historique). Ensuite, une nouveauté
+   arrivée pendant que l'appli était fermée s'affiche en
+   bandeau à la réouverture. Limite honnête : sans push serveur,
+   rien n'arrive appli complètement fermée.
+   ============================================================ */
+var NOTIFY={seen:null,enabled:null,bcastTimer:null,bcastBusy:false,bcastQueue:null,chanReady:false};
+function notifyLoad(){
+  if(NOTIFY.seen)return;
+  try{NOTIFY.seen=JSON.parse(localStorage.getItem("tdc_notify_seen")||"{}")}catch(e){NOTIFY.seen={}}
+  try{NOTIFY.enabled=localStorage.getItem("tdc_notify_on")!=="0"}catch(e){NOTIFY.enabled=true}
+}
+function notifySaveSeen(){try{localStorage.setItem("tdc_notify_seen",JSON.stringify(NOTIFY.seen))}catch(e){}}
+function notifyOn(){notifyLoad();return NOTIFY.enabled!==false}
+function normNotifyQueue(q){
+  if(!Array.isArray(q))return[];
+  return q.filter(function(n){return n&&typeof n==="object"&&n.id&&n.text}).map(function(n){
+    return{id:String(n.id),text:String(n.text).slice(0,300),by:String(n.by||""),
+      byPseudo:String(n.byPseudo||"Quelqu'un"),at:n.at?String(n.at):""}}).slice(-10);
+}
+function notifyMarkSeen(channel,ids){
+  notifyLoad();
+  var cur=NOTIFY.seen[channel]||[];
+  ids.forEach(function(id){if(cur.indexOf(id)<0)cur.push(id)});
+  NOTIFY.seen[channel]=cur.slice(-40);notifySaveSeen();
+}
+function notifyBanner(n,listName){
+  var b=document.getElementById("notifyBanner");if(!b)return;
+  var when=n.at?new Date(n.at):null;
+  var hh=(when&&!isNaN(when.getTime()))?(" · "+when.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})):"";
+  b.innerHTML='<button class="x" onclick="notifyDismiss()" aria-label="Fermer">✕</button>'
+    +'<b>🔔 '+esc(n.byPseudo)+'</b> <span class="mut">'+esc(listName?("· "+listName):"· À tout le monde")+hh+'</span>'
+    +'<div style="margin-top:6px;overflow-wrap:anywhere">'+esc(n.text)+'</div>';
+  b.classList.add("show");
+  clearTimeout(NOTIFY.bannerTimer);
+  NOTIFY.bannerTimer=setTimeout(notifyDismiss,20000);
+}
+function notifyDismiss(){var b=document.getElementById("notifyBanner");if(b)b.classList.remove("show")}
+function notifySystem(n,listName){
+  var title="🔔 "+n.byPseudo+(listName?(" · "+listName):" · ToDoCourse");
+  try{
+    if(isNative()&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications){
+      var LN=Capacitor.Plugins.LocalNotifications;
+      var nid=0;for(var i=0;i<n.id.length;i++)nid=(nid*31+n.id.charCodeAt(i))%2000000000;
+      var sched=function(){LN.schedule({notifications:[{id:nid||1,title:title,body:n.text,
+        channelId:"todocourse",schedule:{at:new Date(Date.now()+300)}}]}).catch(function(){})};
+      if(LN.checkPermissions)LN.checkPermissions().then(function(r){
+        if(r&&(r.display==="granted"))sched()}).catch(function(){});
+      else sched();
+      return;
+    }
+  }catch(e){}
+  try{
+    if(typeof Notification!=="undefined"&&Notification.permission==="granted")
+      new Notification(title,{body:n.text,tag:"tdc-"+n.id});
+  }catch(e){}
+}
+function notifyReceive(channel,queue,listName){
+  notifyLoad();
+  var q=normNotifyQueue(queue);
+  var baseline=!(channel in NOTIFY.seen);
+  var seen=NOTIFY.seen[channel]||[];
+  var fresh=q.filter(function(n){return seen.indexOf(n.id)<0});
+  if(q.length)notifyMarkSeen(channel,q.map(function(n){return n.id}));
+  else if(baseline){NOTIFY.seen[channel]=[];notifySaveSeen()}
+  if(baseline||!fresh.length)return;
+  var mine=fresh.filter(function(n){return !(RT.uid&&n.by===RT.uid)});
+  if(!mine.length||!notifyOn())return;
+  var last=mine[mine.length-1];
+  notifyBanner(last,listName);
+  notifySystem(last,listName);
+}
+function notifyRemote(l,d){if(l&&l.rtId)notifyReceive("list:"+l.rtId,d?d.notify:null,l.name)}
+function notifyPermAsk(){
+  /* Demandée uniquement sur geste utilisateur (bouton), jamais
+     automatiquement à la réception. */
+  try{
+    if(isNative()&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications){
+      var LN=Capacitor.Plugins.LocalNotifications;
+      var chan=function(){if(!NOTIFY.chanReady&&LN.createChannel){
+        NOTIFY.chanReady=true;
+        LN.createChannel({id:"todocourse",name:"ToDoCourse",description:"Notifications ToDoCourse",
+          importance:4,visibility:1}).catch(function(){})}};
+      chan();
+      if(LN.requestPermissions)return LN.requestPermissions().then(function(r){
+        return !!(r&&r.display==="granted")}).catch(function(){return false});
+      return Promise.resolve(true);
+    }
+  }catch(e){}
+  try{
+    if(typeof Notification!=="undefined"){
+      if(Notification.permission==="granted")return Promise.resolve(true);
+      if(Notification.permission==="denied")return Promise.resolve(false);
+      return Notification.requestPermission().then(function(r){return r==="granted"})
+        .catch(function(){return false});
+    }
+  }catch(e){}
+  return Promise.resolve(false);
+}
+function notifyToggle(){
+  notifyLoad();
+  NOTIFY.enabled=!notifyOn();
+  try{localStorage.setItem("tdc_notify_on",NOTIFY.enabled?"1":"0")}catch(e){}
+  if(NOTIFY.enabled){
+    S.notifyMsg="Notifications activées. Autorise-les sur ton écran si ton téléphone le demande.";
+    notifyPermAsk().then(function(ok){
+      if(!ok)S.notifyMsg="Notifications activées dans l'appli (bandeau). Pour aussi les voir sur l'écran, autorise ToDoCourse dans les réglages de notifications de ton téléphone.";
+      ren();
+    });
+  }else S.notifyMsg="Notifications coupées : tu ne recevras plus ni bandeau ni notification système.";
+  ren();
+}
+function notifyHtml(l){
+  var scope=l?S.notifyScope:"all";
+  var h='<div class="card"><b>🔔 Envoyer une notification</b>';
+  if(l)h+='<div class="chips" style="margin-top:10px">'
+    +'<button class="chip '+(scope==="all"?"on":"")+'" onclick="S.notifyScope=\'all\';ren()">🌍 À tout le monde</button>'
+    +'<button class="chip '+(scope==="list"?"on":"")+'" onclick="S.notifyScope=\'list\';ren()">👥 Membres de cette liste</button></div>';
+  h+='<div class="mut" style="margin:4px 0">'+(scope==="list"
+      ?"Les autres membres de cette liste recevront ton message sur leur écran."
+      :"Toutes les personnes qui ont l'appli ToDoCourse recevront ton message sur leur écran.")
+    +' Appli ouverte ou en arrière-plan récent ; si elle est complètement fermée, le message s\'affichera à la prochaine ouverture.</div>'
+    +'<textarea id="notifyTxt" class="notifyTxt" maxlength="300" placeholder="Écris ton message… ex : Je passe au magasin, il vous faut quelque chose ?"></textarea>'
+    +'<button class="btn" onclick="sendNotify('+(l?"true":"false")+')">🔔 Envoyer la notification</button>'
+    +'<div class="toggleRow" style="margin-top:12px"><span>Recevoir les notifications</span>'
+    +'<button class="btn sec sm" onclick="notifyToggle()">'+(notifyOn()?"✅ Activées":"🔕 Coupées")+'</button></div>'
+    +(S.notifyMsg?'<div class="mut" style="margin-top:8px" id="notifym">'+esc(S.notifyMsg)+'</div>':"")
+    +'</div>';
+  return h;
+}
+function notifySay(m){S.notifyMsg=m||"";var e=document.getElementById("notifym");if(e)e.textContent=S.notifyMsg;else ren()}
+function sendNotify(inList){
+  var inp=document.getElementById("notifyTxt");
+  var text=((inp&&inp.value)||"").trim();
+  var l=inList?S.lists[S.cur]:null;
+  var scope=(l&&S.notifyScope==="list")?"list":"all";
+  if(!text){notifySay("Écris d'abord ton message.");if(inp)inp.focus();return}
+  if(!rtConfigured()){notifySay("⏳ Partage temps réel en attente de configuration Firebase.");return}
+  notifyPermAsk();
+  notifySay("Envoi de la notification…");
+  rtInit().then(function(){
+    var n={id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),
+      text:text.slice(0,300),by:RT.uid||"",byPseudo:myPseudo(),at:new Date().toISOString()};
+    if(scope==="list"){
+      if(!l||!l.rtId)throw rtErr("no-list",0);
+      var q=normNotifyQueue(l.rtNotify);q.push(n);q=q.slice(-10);
+      return rtPatchDoc(l.rtId,{notify:q,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
+        ["notify","updatedBy","updatedByPseudo","updatedAt"]).then(function(){
+        l.rtNotify=q;notifyMarkSeen("list:"+l.rtId,[n.id]);
+        return "✅ Notification envoyée aux membres de « "+l.name+" ».";
+      });
+    }
+    /* Global : relire la file fraîche avant d'ajouter, pour ne
+       pas écraser un envoi simultané d'une autre personne. */
+    return notifyBcastGet().then(function(cur){
+      var q=normNotifyQueue(cur);q.push(n);q=q.slice(-10);
+      return rtReqPath("PATCH","broadcast/global",
+        {fields:{queue:rtEnc(q),updatedBy:rtEnc(RT.uid||""),updatedAt:rtEnc(new Date())}},
+        "updateMask.fieldPaths=queue&updateMask.fieldPaths=updatedBy&updateMask.fieldPaths=updatedAt")
+      .then(function(){
+        NOTIFY.bcastQueue=q;notifyMarkSeen("broadcast",[n.id]);
+        return "✅ Notification envoyée à tout le monde !";
+      });
+    });
+  }).then(function(msg){
+    var i2=document.getElementById("notifyTxt");if(i2)i2.value="";
+    notifySay(msg);
+  }).catch(function(e){
+    if(e&&(e.status===403||e.status===404))
+      notifySay("⚠️ Envoi global pas encore activé : les règles Firestore de diffusion doivent d'abord être publiées dans la console Firebase (voir les règles v2.4). L'envoi aux membres d'une liste, lui, fonctionne déjà.");
+    else if(e&&e.code==="no-list")notifySay("⚠️ Cette liste n'est pas partagée : choisis « À tout le monde » ou partage d'abord la liste.");
+    else notifySay("⚠️ Envoi impossible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). Réessaie avec une connexion internet.");
+  });
+}
+function notifyBcastGet(){
+  return rtReqPath("GET","broadcast/global").then(function(doc){
+    var d={},fields=(doc&&doc.fields)||{};
+    Object.keys(fields).forEach(function(k){d[k]=rtDec(fields[k])});
+    return d.queue||[];
+  },function(e){
+    if(e&&e.status===404)return[]; /* document pas encore créé */
+    throw e;
+  });
+}
+function notifyBcastPoll(){
+  if(!rtConfigured()||NOTIFY.bcastBusy)return;
+  if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible")return;
+  NOTIFY.bcastBusy=true;
+  rtInit().then(notifyBcastGet).then(function(q){
+    NOTIFY.bcastBusy=false;NOTIFY.bcastQueue=normNotifyQueue(q);
+    notifyReceive("broadcast",q,"");
+  }).catch(function(){NOTIFY.bcastBusy=false;/* règles pas encore publiées : silencieux */});
+}
+function notifyBcastStart(){
+  if(NOTIFY.bcastTimer||!rtConfigured())return;
+  notifyBcastPoll();
+  NOTIFY.bcastTimer=setInterval(notifyBcastPoll,3000);
+}
+
+function rtBoot(){if(!rtConfigured())return;notifyBcastStart();S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
 function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
   function done(){rtSay("Code ami copié ✅ : "+l.rtId)}
   try{navigator.clipboard.writeText(l.rtId).then(done).catch(function(){rtSay("Ton code ami : "+l.rtId)})}
   catch(e){rtSay("Ton code ami : "+l.rtId)}}
 window.addEventListener("online",function(){rtBoot();rtPollAllSoon()});
-window.addEventListener("focus",function(){rtPollAllSoon()});
+window.addEventListener("focus",function(){rtPollAllSoon();notifyBcastPoll()});
 window.addEventListener("pageshow",function(){rtPollAllSoon()});
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")rtPollAllSoon()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){rtPollAllSoon();notifyBcastPoll()}});
 window.addEventListener("pagehide",function(){var l=S.lists[S.cur];if(l)noteLockRelease(l)});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
 try{rtAuthLoad()}catch(e){}
