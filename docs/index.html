@@ -170,7 +170,7 @@ function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Ma
 function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
 function avh(a,fb){a=String(a||"");fb=String(fb||"🙂");var f=/^(data:image\/|https?:\/\/)/i.test(fb)?"🙂":fb;return /^(data:image\/|https?:\/\/)/i.test(a)?'<img src="'+esc(a)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\''+esc(f)+'\'))">':esc(a||fb)}
 function ren(){var ae=document.activeElement,keepNote=null;
-if(ae&&ae.id==="noteTxt")keepNote={v:ae.value,a:ae.selectionStart,b:ae.selectionEnd,y:window.scrollY};
+if(ae&&ae.id==="noteTxt"&&typeof noteBusy==="function"&&noteBusy())keepNote={v:ae.value,a:ae.selectionStart,b:ae.selectionEnd,y:window.scrollY};
 var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
 if(keepNote){var ne=document.getElementById("noteTxt");if(ne){ne.value=keepNote.v;ne.focus();try{ne.setSelectionRange(keepNote.a,keepNote.b)}catch(e){}window.scrollTo(0,keepNote.y)}}
 if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
@@ -290,14 +290,14 @@ function confirmDel(){
     rtSay("⚠️ Suppression impossible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). La liste n'a pas été supprimée, réessaie avec une connexion internet.");
   });
 }
-function openL(i){S.cur=i;S.view="list";S.q="";S.tab="cat";ren();window.scrollTo(0,0)}
+function openL(i){S.cur=i;S.view="list";S.q="";S.tab="cat";ren();window.scrollTo(0,0);var l=S.lists[i];if(l&&l.rtId)rtPollSoon(l.rtId)}
 function det(l){S.det=l;S.sheet="det";ren()}
 function has(l,n){return l.items.some(function(i){return i.n==n})}
 function list(){var l=S.lists[S.cur],q=S.q.toLowerCase().trim();var pr=prog(l);var bu=S.profile.bu;
 var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div></div><button class="back" onclick="editL()" title="Modifier">✏️</button></div>';
 h+='<div class="card row sp"><div><div class="mut">Total estimé</div><b style="font-size:1.2rem">'+mo(tot(l))+'</b>'+(bu?'<div class="mut">Budget : '+bu+' €</div>':'')+'</div><div class="row"><button class="btn sec sm" onclick="S.sheet=\'share\';ren()">🔗 Partager</button><button class="btn sm" onclick="det(S.lists[S.cur])">📋 Détails</button></div></div>';
 if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>';
-h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="S.tab=\'cat\';ren()">Catalogue</button><button class="chip '+(S.tab=="my"?"on":"")+'" onclick="S.tab=\'my\';ren()">Ma liste ('+pr[1]+')</button><button class="chip '+(S.tab=="note"?"on":"")+'" onclick="S.tab=\'note\';ren()">📝 Note'+(noteOf(l)?' ●':'')+'</button></div>';
+h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="openTab(\'cat\')">Catalogue</button><button id="tabMy" class="chip '+(S.tab=="my"?"on":"")+'" onclick="openTab(\'my\')">Ma liste ('+pr[1]+')</button><button id="tabNote" class="chip '+(S.tab=="note"?"on":"")+'" onclick="openTab(\'note\')">📝 Note'+(noteOf(l)?' ●':'')+'</button></div>';
 if(S.tab=="note")return h+noteHtml(l);
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
 l.items.forEach(function(it,j){h+='<div class="it '+(it.done?"done":"")+'" onclick="chk('+j+')"><div class="cb">'+(it.done?"✓":"")+'</div><span class="n" style="flex:1;min-width:0">'+esc(it.n)+byline(it)+(qty(it)>1&&it.p?'<div class="by">'+mo(it.p)+' / pièce</div>':"")+'</span>'+qtyCtl(j,qty(it))+'<span class="pr">'+(it.p?mo(it.p*qty(it)):"")+'</span><button class="x" title="Retirer complètement" onclick="event.stopPropagation();rm('+j+')">✕</button></div>'});
@@ -351,47 +351,119 @@ function shr(){if(navigator.share){navigator.share({title:"ToDoCourse",text:"Ma 
 function doImp(){var v=($("#ic").value||"").trim(),k=v.indexOf("TDC1:");if(k<0){$("#im").textContent="Code invalide ❌";return}
 try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"")))));S.lists.unshift({name:o.n,date:o.d,store:o.s,note:"",noteBy:"",noteAt:"",items:o.i.map(function(x){return{n:x[0],p:x[1],c:x[2],done:false}})});S.sheet=null;save();openL(0)}catch(e){$("#im").textContent="Code invalide ❌"}}
 
-/* ===== Note libre (v2.0) =====
+/* ===== Note libre (v2.0, synchro directe v2.1) =====
    Liste locale : note/noteBy/noteAt dans l'objet liste (donc
    localStorage + sauvegarde Google users/<uid> via cloudData).
    Liste partagée : mêmes champs dans sharedLists/<code>,
    synchronisés par le polling REST existant. La sauvegarde est
    débouncée et le polling ne re-rend jamais le champ pendant
    la frappe (voir rtApplyRemote + ren). */
-var NOTE={timer:null,code:"",lastType:0};
+var NOTE={timer:null,code:"",lastType:0,dirty:false,sending:false,
+  pendingRemote:null,lastSync:{},idleTimer:null};
 function noteOf(l){return String((l&&l.note)||"").slice(0,2000)}
 function noteWhen(l){if(!l||!l.noteAt)return "";var d=new Date(l.noteAt);return isNaN(d.getTime())?"":d.toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}
 function noteMetaHtml(l){if(!noteOf(l)&&!(l&&l.noteBy))return "";var w=noteWhen(l);
 return '<div class="mut" id="noteMeta" style="margin-top:6px">'+(l.noteBy?'✍️ Dernière modification par <b>'+esc(l.noteBy)+'</b>':"")+(w?' · '+esc(w):"")+'</div>'}
+function noteSyncLabel(l){
+  if(!l||!l.rtId)return noteOf(l)?"✅ Note enregistrée.":"";
+  if(NOTE.dirty||NOTE.sending)return "✍️ Enregistrement…";
+  var t=NOTE.lastSync[l.rtId];
+  return "✅ À jour"+(t?" · synchro "+new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):" · synchro en cours…");
+}
 function noteHtml(l){
 return '<div class="card"><b>📝 Note</b><p class="mut">Un truc de dernière minute qui n\'est pas au catalogue, ou quelque chose à expliquer : écris-le ici.'
 +(l.rtId?' La note est <b>partagée en temps réel</b> avec les membres de la liste.':' La note reste sur cette liste, sur ton appareil'+(S.account?' et dans ta sauvegarde Google.':'.'))
-+'</p><textarea id="noteTxt" class="noteTxt" maxlength="2000" placeholder="ex : prendre le lait sans lactose pour mamie, et passer à la pharmacie après…" oninput="noteInput(this.value)" onblur="noteBlur()">'+esc(noteOf(l))+'</textarea>'
++'</p><textarea id="noteTxt" class="noteTxt" maxlength="2000" placeholder="ex : prendre le lait sans lactose pour mamie, et passer à la pharmacie après…" oninput="noteInput(this.value)" onfocus="noteFocus()" onblur="noteBlur()">'+esc(noteOf(l))+'</textarea>'
 +noteMetaHtml(l)
-+'<div class="mut" id="noteStatus" style="margin-top:6px">'+(noteOf(l)?"✅ Note enregistrée.":"")+'</div></div>'}
++'<div class="mut" id="noteStatus" style="margin-top:6px">'+esc(noteSyncLabel(l))+'</div></div>'}
 function noteSay(m){var e=document.getElementById("noteStatus");if(e)e.textContent=m}
+function noteMetaSay(l){var e=document.getElementById("noteMeta");
+  if(e)e.innerHTML=(l.noteBy?'✍️ Dernière modification par <b>'+esc(l.noteBy)+'</b>':"")+(noteWhen(l)?' · '+esc(noteWhen(l)):"")}
+function noteFocused(l){var ae=document.activeElement;
+  return !!(l&&ae&&ae.id==="noteTxt"&&S.view==="list"&&S.lists[S.cur]===l)}
+/* « En train d'écrire » = texte non envoyé, envoi en cours, ou
+   frappe il y a moins de 1,5 s. Un simple focus (lecture) ne
+   bloque plus l'affichage de la note distante (bug v2.0). */
+function noteBusy(){return !!(NOTE.dirty||NOTE.sending||(NOTE.lastType&&Date.now()-NOTE.lastType<1500))}
+function noteTyping(l){return noteFocused(l)&&noteBusy()}
+function openTab(t){var l=S.lists[S.cur];
+  if(S.tab==="note"&&t!=="note")noteFlush();
+  S.tab=t;ren();
+  if(l&&l.rtId)rtPollSoon(l.rtId)}
+function noteFocus(){var l=S.lists[S.cur];if(l&&l.rtId)rtPollSoon(l.rtId)}
 function noteInput(v){
 var l=S.lists[S.cur];if(!l)return;
 l.note=String(v||"").slice(0,2000);l.noteBy=myPseudo();l.noteAt=new Date().toISOString();
-NOTE.code=l.rtId||"local";NOTE.lastType=Date.now();
-save();
-var meta=document.getElementById("noteMeta");
-if(meta)meta.innerHTML='✍️ Dernière modification par <b>'+esc(l.noteBy)+'</b> · '+esc(noteWhen(l));
-noteSay("✍️ Enregistrement…");
+NOTE.code=l.rtId||"local";NOTE.lastType=Date.now();NOTE.dirty=true;
+save();noteMetaSay(l);noteSay("✍️ Enregistrement…");
 clearTimeout(NOTE.timer);
-NOTE.timer=setTimeout(function(){NOTE.timer=null;
-if(l.rtId){rtPush(l,true);noteSay("✅ Note partagée avec les membres.")}
-else noteSay("✅ Note enregistrée.");
-},700);
+NOTE.timer=setTimeout(function(){NOTE.timer=null;noteFlush()},350);
+}
+function noteFlush(){
+var l=S.lists[S.cur];if(!l)return Promise.resolve(false);
+clearTimeout(NOTE.timer);NOTE.timer=null;
+if(!l.rtId){NOTE.dirty=false;noteSay(noteOf(l)?"✅ Note enregistrée.":"");return Promise.resolve(true)}
+if(!NOTE.dirty)return Promise.resolve(true);
+var sent=l.note;NOTE.sending=true;noteSay("✍️ Enregistrement…");
+return rtPush(l,true,true).then(function(){
+  NOTE.sending=false;
+  if(l.note===sent)NOTE.dirty=false;
+  NOTE.lastSync[l.rtId]=Date.now();
+  if(!NOTE.pendingRemote)noteSay(noteSyncLabel(l));
+  noteCheckPending(l);
+  return true;
+}).catch(function(){
+  NOTE.sending=false;
+  noteSay("⚠️ Note pas encore partagée (connexion). Elle reste sur ton appareil et repartira automatiquement.");
+  clearTimeout(NOTE.idleTimer);
+  NOTE.idleTimer=setTimeout(function(){noteFlush()},3000);
+  return false;
+});
 }
 function noteBlur(){
 var l=S.lists[S.cur];if(!l)return;
-if(NOTE.timer){clearTimeout(NOTE.timer);NOTE.timer=null;
-if(l.rtId)rtPush(l,true);noteSay(l.rtId?"✅ Note partagée avec les membres.":"✅ Note enregistrée.")}
+noteFlush();
+noteScheduleIdle(l);
+if(l.rtId)setTimeout(function(){rtPollSoon(l.rtId)},350);
 }
-function noteTyping(l){
-var ae=document.activeElement;
-return !!(l&&ae&&ae.id==="noteTxt"&&S.view==="list"&&S.lists[S.cur]===l);
+/* Note distante arrivée pendant la frappe : on l'applique dès
+   que la frappe s'arrête, sans perdre le texte local non envoyé.
+   Le texte local part d'abord ; ensuite, seule une note distante
+   réellement plus récente que la dernière frappe locale la
+   remplace (et est repoussée), sinon la version locale reste. */
+function noteScheduleIdle(l){
+clearTimeout(NOTE.idleTimer);
+var wait=(NOTE.dirty||NOTE.sending)?700:Math.max(200,1600-(Date.now()-(NOTE.lastType||0)));
+NOTE.idleTimer=setTimeout(function(){
+  if(noteBusy()){noteScheduleIdle(l);return}
+  noteCheckPending(l);
+},wait);
+}
+function noteCheckPending(l){
+var pr=NOTE.pendingRemote;
+if(!pr||!l||pr.code!==l.rtId||noteBusy())return;
+NOTE.pendingRemote=null;
+if(pr.note===l.note){noteSay(noteSyncLabel(l));return}
+var remoteAt=Date.parse(pr.noteAt||"")||0,localAt=Date.parse(l.noteAt||"")||0;
+if(remoteAt>localAt){
+  l.note=pr.note;l.noteBy=pr.noteBy;l.noteAt=pr.noteAt;save();
+  noteShowInPlace(l);
+  noteSay("💡 Note mise à jour par "+(pr.noteBy||"un membre")+" · "+noteSyncLabel(l));
+  rtPush(l,true,true).catch(function(){});
+}else{
+  noteSay("✅ À jour · ta version de la note a été conservée.");
+}
+}
+function noteShowInPlace(l){
+var e=document.getElementById("noteTxt");
+if(e&&e.value!==l.note){
+  var a=e.selectionStart,b=e.selectionEnd,wasFocus=(document.activeElement===e);
+  e.value=l.note;
+  if(wasFocus){try{e.setSelectionRange(Math.min(a,e.value.length),Math.min(b,e.value.length))}catch(x){}}
+}
+noteMetaSay(l);
+var tn=document.getElementById("tabNote");
+if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
 }
 
 /* ===== Partage temps réel Firebase (API REST, sans SDK) =====
@@ -402,8 +474,9 @@ return !!(l&&ae&&ae.id==="noteTxt"&&S.view==="list"&&S.lists[S.cur]===l);
    - auth anonyme via Identity Toolkit REST, jeton conservé en
      localStorage et renouvelé à l'expiration ;
    - documents sharedLists/<code> lus/écrits via Firestore REST ;
-   - « temps réel » par interrogation légère toutes les 3 s,
-     uniquement quand l'appli est visible.
+   - « temps réel » par interrogation légère (1,5 s quand la
+     liste partagée est ouverte et visible, 3 s sinon, lecture
+     immédiate au focus/retour au premier plan/ouverture d'onglet).
    Repli propre : sans config ou hors ligne, tout reste local.
    v1.6 : statut partagé archived/deleted par l'admin
    (archivage/suppression pour tout le monde, document conservé
@@ -413,8 +486,8 @@ return !!(l&&ae&&ae.id==="noteTxt"&&S.view==="list"&&S.lists[S.cur]===l);
    actuelles autorisent tout utilisateur authentifié à mettre à
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
-var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
-var APP_VERSION="2.0";
+var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
+var APP_VERSION="2.1";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -760,78 +833,162 @@ function rtApplyRemote(l,d){
     note:String(d.note||"").slice(0,2000),noteBy:String(d.noteBy||""),noteAt:d.noteAt?String(d.noteAt):""};
   var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items),
     note:noteOf(l),noteBy:String(l.noteBy||""),noteAt:String(l.noteAt||"")};
+  if(l.rtId)NOTE.lastSync[l.rtId]=Date.now();
+  var noteChanged=(remote.note!==local.note||remote.noteBy!==local.noteBy||remote.noteAt!==local.noteAt);
+  var restChanged=(remote.name!==local.name||remote.date!==local.date||remote.store!==local.store||
+    JSON.stringify(remote.items)!==JSON.stringify(local.items));
   if(noteTyping(l)){
-    /* Frappe en cours : on applique le reste en mémoire mais on ne
-       re-rend pas l'écran et on ne touche pas à la note locale,
-       qui partira avec la sauvegarde débouncée. */
-    if(remote.note!==local.note&&remote.noteBy&&remote.noteBy!==myPseudo())
-      noteSay("💡 "+remote.noteBy+" a aussi modifié la note pendant que tu écris : ta version en cours sera conservée.");
+    /* Frappe réellement en cours : produits appliqués en mémoire,
+       note distante mise en attente (indicateur discret) et
+       appliquée dès l'arrêt de la frappe, sans écraser le texte
+       local non envoyé. */
     l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
+    var tb=document.getElementById("tabMy");
+    if(tb)tb.textContent="Ma liste ("+prog(l)[1]+")";
+    if(noteChanged&&remote.note!==local.note){
+      NOTE.pendingRemote={code:l.rtId,note:remote.note,noteBy:remote.noteBy,noteAt:remote.noteAt};
+      noteSay("💡 Modifiée par "+(remote.noteBy||"un membre")+" · elle s'affichera dès que tu arrêtes d'écrire, ton texte en cours est conservé.");
+      noteScheduleIdle(l);
+    }
     save();return;
   }
-  if(JSON.stringify(remote)===JSON.stringify(local)&&!metaChanged){save();return}
+  if(!noteChanged&&!restChanged&&!metaChanged){
+    save();
+    if(S.view==="list"&&S.lists[S.cur]===l&&S.tab==="note"&&!NOTE.pendingRemote)
+      noteSay(noteSyncLabel(l));
+    return;
+  }
   l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
   l.note=remote.note;l.noteBy=remote.noteBy;l.noteAt=remote.noteAt;
+  if(NOTE.pendingRemote&&NOTE.pendingRemote.code===l.rtId)NOTE.pendingRemote=null;
   save();
+  /* Note seule modifiée et onglet Note ouvert : mise à jour du
+     champ en place, sans re-rendu ni perte de focus/curseur. */
+  if(noteChanged&&!restChanged&&!metaChanged&&S.view==="list"&&S.lists[S.cur]===l&&S.tab==="note"){
+    noteShowInPlace(l);noteSay(noteSyncLabel(l));return;
+  }
   var y=window.scrollY,active=document.activeElement,aid=active&&active.id;
+  var caret=(aid==="noteTxt")?active.selectionStart:null;
   ren();window.scrollTo(0,y);
   if(aid==="sq"){var e=document.getElementById("sq");if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
+  if(aid==="noteTxt"){var ne=document.getElementById("noteTxt");if(ne){ne.focus();
+    try{ne.setSelectionRange(Math.min(caret||0,ne.value.length),Math.min(caret||0,ne.value.length))}catch(x){}}}
+}
+function rtPollDelay(code){
+  var sub=RT.subs[code],l=sub&&sub.list;
+  if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible")return 5000;
+  return (l&&S.view==="list"&&S.lists[S.cur]===l)?1500:3000;
+}
+function rtSchedulePoll(code,delay){
+  var sub=RT.subs[code];if(!sub)return;
+  clearTimeout(sub.timer);
+  sub.timer=setTimeout(function(){rtPoll(code)},delay==null?rtPollDelay(code):delay);
+}
+/* Lecture immédiate (ouverture de liste/onglet, focus, retour au
+   premier plan). Si un envoi local est en cours, la lecture est
+   mise en file au lieu d'être perdue. */
+function rtPollSoon(code){
+  if(!code)return;
+  var sub=RT.subs[code];
+  if(!sub){
+    var l=null;S.lists.forEach(function(x){if(x.rtId===code)l=x});
+    if(l)rtSubscribe(l);
+    return;
+  }
+  if(sub.busy||RT.pending[code]>0||RT.timers[code]){sub.wantPoll=true;return}
+  clearTimeout(sub.timer);rtPoll(code);
+}
+function rtPollAllSoon(){
+  S.lists.forEach(function(l){if(l.rtId&&!RT.subs[l.rtId])rtSubscribe(l)});
+  Object.keys(RT.subs).forEach(rtPollSoon);
 }
 function rtPoll(code){
-  var sub=RT.subs[code];if(!sub||sub.busy)return;
-  if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible")return;
-  if(RT.pending[code]>0||RT.timers[code])return;
-  sub.busy=true;
+  var sub=RT.subs[code];if(!sub)return;
+  if(sub.busy||RT.pending[code]>0||RT.timers[code]){sub.wantPoll=true;rtSchedulePoll(code,600);return}
+  if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible"){
+    rtSchedulePoll(code,5000);return;
+  }
+  sub.busy=true;sub.wantPoll=false;
   rtGetDoc(code).then(function(d){
     sub.busy=false;
     if(RT.subs[code]!==sub)return;
-    if(RT.pending[code]>0||RT.timers[code])return;
+    if(RT.pending[code]>0||RT.timers[code]){
+      /* Un envoi local a démarré pendant la lecture : on ne jette
+         pas la synchro, on relit juste après l'envoi. */
+      sub.wantPoll=true;rtSchedulePoll(code,600);return;
+    }
     rtApplyRemote(sub.list,d);
+    if(RT.subs[code]===sub)rtSchedulePoll(code,sub.wantPoll?250:null);
+    sub.wantPoll=false;
   },function(e){
     sub.busy=false;
+    if(RT.subs[code]!==sub)return;
     if(e&&e.status===404){rtUnsub(sub.list);
-      rtSay("⚠️ La liste partagée "+code+" n'existe plus sur le serveur. Elle reste sur ton téléphone en local.")}
-    /* autres erreurs : réessai silencieux au prochain cycle */
+      rtSay("⚠️ La liste partagée "+code+" n'existe plus sur le serveur. Elle reste sur ton téléphone en local.");return}
+    /* autres erreurs : réessai au prochain cycle, abonnement conservé */
+    rtSchedulePoll(code,3000);
   });
 }
 function rtSubscribe(l){
   if(!l||!l.rtId||RT.subs[l.rtId])return;
   if(!rtConfigured())return;
-  var sub={list:l,busy:false,timer:null};
+  var sub={list:l,busy:false,timer:null,wantPoll:false};
   RT.subs[l.rtId]=sub;
-  rtInit().then(function(){
-    if(RT.subs[l.rtId]!==sub)return;
-    rtPoll(l.rtId);
-    sub.timer=setInterval(function(){rtPoll(l.rtId)},3000);
-  }).catch(function(){
-    if(RT.subs[l.rtId]===sub)delete RT.subs[l.rtId];
-    /* repli local silencieux au démarrage */
-  });
+  (function start(){
+    rtInit().then(function(){
+      if(RT.subs[l.rtId]!==sub)return;
+      rtPoll(l.rtId);
+    }).catch(function(){
+      /* Échec transitoire au démarrage : on réessaie au lieu de
+         perdre la synchro jusqu'au prochain rechargement. */
+      if(RT.subs[l.rtId]!==sub)return;
+      clearTimeout(sub.timer);
+      sub.timer=setTimeout(start,5000);
+    });
+  })();
 }
 function rtUnsub(l){
   if(!l||!l.rtId)return;
   var sub=RT.subs[l.rtId];
-  if(sub){if(sub.timer)clearInterval(sub.timer);delete RT.subs[l.rtId]}
+  if(sub){if(sub.timer){clearTimeout(sub.timer);clearInterval(sub.timer)}delete RT.subs[l.rtId]}
   if(RT.timers[l.rtId]){clearTimeout(RT.timers[l.rtId]);delete RT.timers[l.rtId]}
 }
-function rtPush(l,withNote){
-  if(!l||!l.rtId||!rtConfigured())return;
-  if(RT.uid&&l.rtBanned&&l.rtBanned[RT.uid])return;
-  if(l.rtStatus&&l.rtStatus!=="active")return;
+function rtPush(l,withNote,immediate){
+  if(!l||!l.rtId||!rtConfigured())return Promise.resolve(false);
+  if(RT.uid&&l.rtBanned&&l.rtBanned[RT.uid])return Promise.resolve(false);
+  if(l.rtStatus&&l.rtStatus!=="active")return Promise.resolve(false);
   var code=l.rtId;
-  clearTimeout(RT.timers[code]);
-  RT.timers[code]=setTimeout(function(){
-    delete RT.timers[code];
-    RT.pending[code]=(RT.pending[code]||0)+1;
-    rtInit().then(function(){
-      return rtPatchDoc(code,rtPayload(l),rtMasks(withNote));
-    }).then(function(){
-      RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
-    },function(e){
-      RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
-      rtFail(e);
-    });
-  },400);
+  RT.pushNote[code]=!!(RT.pushNote[code]||withNote);
+  var p=new Promise(function(resolve,reject){
+    (RT.waiters[code]=RT.waiters[code]||[]).push({resolve:resolve,reject:reject});
+    clearTimeout(RT.timers[code]);
+    RT.timers[code]=setTimeout(function(){rtPushExec(code,l)},
+      immediate?0:(withNote?120:350));
+  });
+  p.catch(function(){});/* les appelants qui ignorent la promesse ne créent pas d'erreur non gérée */
+  return p;
+}
+function rtPushExec(code,l){
+  delete RT.timers[code];
+  var withNote=!!RT.pushNote[code];RT.pushNote[code]=false;
+  var waiters=RT.waiters[code]||[];RT.waiters[code]=[];
+  RT.pending[code]=(RT.pending[code]||0)+1;
+  rtInit().then(function(){
+    return rtPatchDoc(code,rtPayload(l),rtMasks(withNote));
+  }).then(function(){
+    RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
+    NOTE.lastSync[code]=Date.now();
+    waiters.forEach(function(w){w.resolve(true)});
+    var sub=RT.subs[code];
+    if(sub)rtSchedulePoll(code,sub.wantPoll?250:null);
+    if(sub)sub.wantPoll=false;
+  },function(e){
+    RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
+    rtFail(e);
+    waiters.forEach(function(w){w.reject(e)});
+    var sub=RT.subs[code];
+    if(sub)rtSchedulePoll(code,1500);
+  });
 }
 function rtKick(uid){
   var l=S.lists[S.cur];if(!l||!l.rtId||!rtIsAdmin(l)||uid===RT.uid)return;
@@ -1106,7 +1263,7 @@ function cloudPush(){
       Object.keys(data).map(function(m){return "updateMask.fieldPaths="+encodeURIComponent(m)}).join("&"));
   }).then(function(){CLOUD.hash=hash;CLOUD.busy=false;
     S.cloudMsg="☁️ Sauvegarde en ligne à jour.";
-    if(!(document.activeElement&&document.activeElement.id==="noteTxt"))ren();
+    if(S.view!=="list"&&!(typeof noteBusy==="function"&&noteBusy()))ren();
   }).catch(function(e){CLOUD.busy=false;
     S.cloudMsg="⚠️ Sauvegarde en ligne impossible pour le moment ("+((e&&(e.code||e.message))||"erreur")+(e&&e.status?(" · HTTP "+e.status):"")+"). Tes données restent sur cet appareil.";
     if(!(document.activeElement&&document.activeElement.id==="noteTxt"))ren()});
@@ -1169,8 +1326,10 @@ function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
   function done(){rtSay("Code ami copié ✅ : "+l.rtId)}
   try{navigator.clipboard.writeText(l.rtId).then(done).catch(function(){rtSay("Ton code ami : "+l.rtId)})}
   catch(e){rtSay("Ton code ami : "+l.rtId)}}
-window.addEventListener("online",function(){rtBoot()});
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")Object.keys(RT.subs).forEach(rtPoll)});
+window.addEventListener("online",function(){rtBoot();rtPollAllSoon()});
+window.addEventListener("focus",function(){rtPollAllSoon()});
+window.addEventListener("pageshow",function(){rtPollAllSoon()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")rtPollAllSoon()});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
 try{rtAuthLoad()}catch(e){}
 ren();rtBoot();refreshAccountPhoto();
