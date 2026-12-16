@@ -74,6 +74,35 @@ input:focus,textarea:focus{box-shadow:0 0 0 3px #8b5cf633}
 .qty button:active{background:var(--pr)}
 .qty b{min-width:34px;text-align:center;font-size:.9rem}
 .upd{background:linear-gradient(135deg,#3b0764,#1e1040);border:1px solid var(--pr);border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 8px 24px #8b5cf633}
+
+/* v1.9 responsive : aucun débordement horizontal mobile */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{overflow-wrap:break-word}
+#app{width:100%;max-width:560px}
+img,svg,video{max-width:100%}
+.card,.upd,.warn,.sheet,.it,.memb,.row,.top,.tabs,.chips,.avs{min-width:0;max-width:100%}
+.card,.upd,.warn{overflow:hidden}
+.row{flex-wrap:wrap}
+.row>*{min-width:0}
+.memb>span,.it>span,.ro>span{overflow-wrap:anywhere;word-break:break-word}
+.mut,b,span,p,label,h1,h2{overflow-wrap:anywhere}
+.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.btn.sm{flex:none}
+input,textarea,select{max-width:100%}
+.av{overflow:hidden}
+.av img{display:block;width:100%;height:100%;max-width:100%;border-radius:50%;object-fit:cover}
+.fab{max-width:calc(100vw - 32px)}
+.code{overflow-wrap:anywhere}
+@media (max-width:480px){
+  #app{padding:14px 12px 96px}
+  h1{font-size:1.35rem}
+  .card,.upd{padding:13px}
+  .btn{padding:13px 12px}
+  .fab{width:calc(100vw - 24px);max-width:528px}
+  .sheet{padding-left:14px;padding-right:14px}
+  .memb{gap:8px}
+  .kick,.readmit{padding:6px 8px}
+}
 </style></head><body><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 /* ============================================================
@@ -136,7 +165,7 @@ function tot(l){return l.items.reduce(function(a,i){return a+(i.p||0)*qty(i)},0)
 function qtyCtl(j,q){return '<span class="qty" onclick="event.stopPropagation()"><button aria-label="Moins" onclick="setQty('+j+',-1)">−</button><b>×'+q+'</b><button aria-label="Plus" onclick="setQty('+j+',1)">+</button></span>'}
 function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Math.min(50,Math.max(1,qty(it)+d));save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
 function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
-function avh(a){return a&&a.indexOf("data:")==0?'<img src="'+a+'" alt="">':esc(a||"🙂")}
+function avh(a){a=String(a||"");return /^(data:image\/|https?:\/\/)/i.test(a)?'<img src="'+esc(a)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\'🙂\'))">':esc(a||"🙂")}
 function ren(){var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
 if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
 function onb(){var t=S.tmp;var up=t.av&&t.av.indexOf("data:")==0;return '<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>'+
@@ -313,7 +342,7 @@ try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
-var APP_VERSION="1.8";
+var APP_VERSION="1.9";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}

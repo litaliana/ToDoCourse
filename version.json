@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Connexion Google corrigée sur le web et iPhone : la fenêtre Google s'ouvre depuis le bouton unique."
+  "notes": "Affichage corrigé sur mobile : photo de compte Google affichée et plus aucun débordement horizontal."
 }
