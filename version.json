@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
+  "version": "2.0.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Affichage corrigé sur mobile : photo de compte Google affichée et plus aucun débordement horizontal."
+  "notes": "Connexion Google dès la création du profil, photo de profil Google dans le Compte, et nouvel onglet Note partagé en temps réel dans chaque liste."
 }

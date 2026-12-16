@@ -86,6 +86,9 @@ input,textarea,select{max-width:100%}
 .av img{display:block;width:100%;height:100%;max-width:100%;border-radius:50%;object-fit:cover}
 .fab{max-width:calc(100vw - 32px)}
 .code{overflow-wrap:anywhere}
+.noteTxt{height:190px;font-family:inherit;font-size:1rem;line-height:1.45;resize:vertical}
+.noteView{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:8px;line-height:1.45}
+.tabs .chip{min-width:0;padding-left:8px;padding-right:8px}
 @media (max-width:480px){
   #app{padding:14px 12px 96px}
   h1{font-size:1.35rem}
@@ -158,22 +161,46 @@ function tot(l){return l.items.reduce(function(a,i){return a+(i.p||0)*qty(i)},0)
 function qtyCtl(j,q){return '<span class="qty" onclick="event.stopPropagation()"><button aria-label="Moins" onclick="setQty('+j+',-1)">−</button><b>×'+q+'</b><button aria-label="Plus" onclick="setQty('+j+',1)">+</button></span>'}
 function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Math.min(50,Math.max(1,qty(it)+d));save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
 function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
-function avh(a){a=String(a||"");return /^(data:image\/|https?:\/\/)/i.test(a)?'<img src="'+esc(a)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\'🙂\'))">':esc(a||"🙂")}
-function ren(){var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
+function avh(a,fb){a=String(a||"");fb=String(fb||"🙂");var f=/^(data:image\/|https?:\/\/)/i.test(fb)?"🙂":fb;return /^(data:image\/|https?:\/\/)/i.test(a)?'<img src="'+esc(a)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\''+esc(f)+'\'))">':esc(a||fb)}
+function ren(){var ae=document.activeElement,keepNote=null;
+if(ae&&ae.id==="noteTxt")keepNote={v:ae.value,a:ae.selectionStart,b:ae.selectionEnd,y:window.scrollY};
+var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
+if(keepNote){var ne=document.getElementById("noteTxt");if(ne){ne.value=keepNote.v;ne.focus();try{ne.setSelectionRange(keepNote.a,keepNote.b)}catch(e){}window.scrollTo(0,keepNote.y)}}
 if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
-function onb(){var t=S.tmp;var up=t.av&&t.av.indexOf("data:")==0;return '<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>'+
-'<label>Pseudo *</label><input id="ps" maxlength="20" placeholder="Ton pseudo" value="'+esc(t.ps||"")+'">'+
-'<label>Budget moyen par semaine (facultatif)</label><input id="bu" type="number" inputmode="decimal" placeholder="ex : 80 €" value="'+esc(t.bu||"")+'">'+
-'<label>Avatar (facultatif)</label><div class="row" style="margin:8px 0"><div class="av" style="width:64px;height:64px">'+avh(t.av)+'</div><label class="btn sec sm" style="cursor:pointer;color:var(--tx)">📷 Importer une photo<input type="file" accept="image/*" hidden onchange="upl(this)"></label></div>'+
-'<div class="avs">'+AV.map(function(a){return '<button class="'+(t.av==a?"on":"")+'" onclick="pickAv(\''+a+'\')">'+a+'</button>'}).join("")+'</div>'+
-'<button class="btn" onclick="startP()">Commencer</button></div>'}
+function prefillFromGoogle(){
+  /* Pré-remplit pseudo/avatar depuis le compte Google sans écraser
+     ce que l'utilisateur a déjà saisi ou choisi. */
+  if(!S.account||S.account.provider!=="google")return;
+  if(!S.tmp.ps&&S.account.name)S.tmp.ps=String(S.account.name).trim().slice(0,20);
+}
+function onb(){var t=S.tmp;prefillFromGoogle();
+var acc=S.account&&S.account.provider==="google"?S.account:null;
+var avPrev=(!t.av||t.av==="🙂")&&acc&&acc.photo?acc.photo:t.av;
+var h='<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>';
+if(acc){
+  h+='<div class="card"><div class="memb"><div class="av">'+avh(acc.photo||t.av||"🙂",t.av||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(acc.name||"Compte Google")+'</b>'
+    +'<div class="mut">'+esc(acc.email||"")+'</div>'
+    +'<div class="mut">☁️ Sauvegarde en ligne activée dès le départ</div></span></div>'
+    +(S.cloudMsg?'<div class="mut" id="gmsg">'+esc(S.cloudMsg)+'</div>':"")+'</div>';
+}else if(typeof googleConfigured==="function"&&googleConfigured()){
+  h+='<button class="btn" onclick="googleLogin()">Se connecter avec Google</button>'
+    +'<p class="mut" style="text-align:center;margin:8px 0 2px">Connexion dès le départ : pseudo et photo pré-remplis, sauvegarde en ligne activée, et ta sauvegarde retrouvée si tu en as déjà une.</p>'
+    +'<div class="mut" id="gmsg" style="text-align:center">'+esc(S.cloudMsg||"")+'</div>'
+    +'<p class="mut" style="text-align:center;margin:14px 0 6px">— ou continue sans compte, en invité —</p>';
+}
+h+='<label>Pseudo *</label><input id="ps" maxlength="20" placeholder="Ton pseudo" value="'+esc(t.ps||"")+'">'
++'<label>Budget moyen par semaine (facultatif)</label><input id="bu" type="number" inputmode="decimal" placeholder="ex : 80 €" value="'+esc(t.bu||"")+'">'
++'<label>Avatar (facultatif)</label><div class="row" style="margin:8px 0"><div class="av" style="width:64px;height:64px">'+avh(avPrev,t.av||"🙂")+'</div><label class="btn sec sm" style="cursor:pointer;color:var(--tx)">📷 Importer une photo<input type="file" accept="image/*" hidden onchange="upl(this)"></label></div>'
++'<div class="avs">'+AV.map(function(a){return '<button class="'+(t.av==a?"on":"")+'" onclick="pickAv(\''+a+'\')">'+a+'</button>'}).join("")+'</div>'
++'<button class="btn" onclick="startP()">'+(acc?"Commencer":"Commencer en invité")+'</button></div>';
+return h}
 function keep(){var p=$("#ps"),b=$("#bu");if(p)S.tmp.ps=p.value;if(b)S.tmp.bu=b.value}
 function pickAv(a){keep();S.tmp.av=a;ren()}
 function upl(inp){var f=inp.files[0];if(!f)return;keep();var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);S.tmp.av=c.toDataURL("image/jpeg",.8);ren()};im.src=rd.result};rd.readAsDataURL(f)}
 function startP(){keep();var p=(S.tmp.ps||"").trim();if(!p){$("#ps").style.borderColor="#f87171";return}
 S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot();setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
 function prog(l){return[l.items.filter(function(i){return i.done}).length,l.items.length]}
-function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh(p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">Profil</button></div>';
+function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh((!p.av||p.av==="🙂")&&S.account&&S.account.photo?S.account.photo:p.av,p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">Profil</button></div>';
 if(p.bu)h+='<div class="card row sp"><span class="mut">Budget hebdo</span><b>'+p.bu+' €</b></div>';
 h+='<div class="row sp"><h1 class="logo">Mes listes</h1><button class="btn sec sm" onclick="S.view=\'arch\';ren()">🗂 Archive ('+S.arch.length+')</button></div>';
 if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">📝</div><p class="mut">Aucune liste pour le moment.<br>Crée ta première liste de courses !</p></div>';
@@ -209,6 +236,7 @@ if(S.sheet=="notice")return '<div class="mask"><div class="sheet"><h1>'+esc(S.no
 if(S.sheet=="imp")return '<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>Importer une liste</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div><p class="mut">Colle le code reçu d’un ami.</p><textarea id="ic" placeholder="TDC1:..."></textarea><button class="btn" onclick="doImp()">Importer</button><p class="mut" id="im"></p></div></div>';
 if(S.sheet=="det"){var l=S.det;var by={};l.items.forEach(function(i){var c=i.c||"Autres";(by[c]=by[c]||[]).push(i)});
 var h='<div class="mask" onclick="if(event.target==this){S.sheet=null;ren()}"><div class="sheet"><div class="row sp"><h1>'+esc(l.name)+'</h1><button class="x" onclick="S.sheet=null;ren()">✕</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+(l.vdate?' · ✅ validée le '+esc(l.vdate):'')+'</div><p class="mut">Vue complète (lecture seule)</p>';
+if(noteOf(l))h+='<div style="margin-top:12px;color:var(--pr2);font-weight:700">📝 Note</div><div class="noteView">'+esc(noteOf(l))+'</div>'+noteMetaHtml(l);
 if(!l.items.length)h+='<div class="card mut">Liste vide.</div>';
 Object.keys(by).forEach(function(c){h+='<div style="margin-top:12px;color:var(--pr2);font-weight:700">'+esc(c)+'</div>'+by[c].map(function(i){return '<div class="ro"><span>'+(i.done?"✅ ":"⬜ ")+esc(i.n)+(qty(i)>1?' <b>×'+qty(i)+'</b>':"")+byline(i)+'</span><span class="pr">'+(i.p?mo(i.p*qty(i)):"—")+'</span></div>'}).join("")});
 return h+'<div class="card row sp" style="margin-top:14px"><b>Total estimé</b><b>'+mo(tot(l))+'</b></div></div></div>'}
@@ -218,7 +246,7 @@ function pickS(s){kn();S.tmp.store=S.tmp.store==s?"":s;S.tmp.custom="";ren()}
 function createL(){kn();var t=S.tmp;var n=t.name.trim();if(!n){$("#ln").style.borderColor="#f87171";return}
 var st=t.custom.trim()||t.store;
 if(S.sheet=="edit"){var l=S.lists[S.cur];l.name=n;l.date=t.date;l.store=st;S.sheet=null;save();rtPush(l);ren();return}
-S.lists.unshift({name:n,date:t.date,store:st,items:[]});S.sheet=null;save();openL(0)}
+S.lists.unshift({name:n,date:t.date,store:st,items:[],note:"",noteBy:"",noteAt:""});S.sheet=null;save();openL(0)}
 function askDel(i){S.delIdx=i;S.rtMsg="";S.sheet="del";ren()}
 function stripRt(l){delete l.rtId;delete l.rtOwner;delete l.rtOwnerPseudo;delete l.rtMembers;delete l.rtBanned;delete l.rtStatus;delete l.rtStatusBy;delete l.rtStatusAt;return l}
 function removeLocalList(l){var i=S.lists.indexOf(l);if(i>-1)S.lists.splice(i,1);
@@ -262,7 +290,8 @@ function list(){var l=S.lists[S.cur],q=S.q.toLowerCase().trim();var pr=prog(l);v
 var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div></div><button class="back" onclick="editL()" title="Modifier">✏️</button></div>';
 h+='<div class="card row sp"><div><div class="mut">Total estimé</div><b style="font-size:1.2rem">'+mo(tot(l))+'</b>'+(bu?'<div class="mut">Budget : '+bu+' €</div>':'')+'</div><div class="row"><button class="btn sec sm" onclick="S.sheet=\'share\';ren()">🔗 Partager</button><button class="btn sm" onclick="det(S.lists[S.cur])">📋 Détails</button></div></div>';
 if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>';
-h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="S.tab=\'cat\';ren()">Catalogue</button><button class="chip '+(S.tab=="my"?"on":"")+'" onclick="S.tab=\'my\';ren()">Ma liste ('+pr[1]+')</button></div>';
+h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="S.tab=\'cat\';ren()">Catalogue</button><button class="chip '+(S.tab=="my"?"on":"")+'" onclick="S.tab=\'my\';ren()">Ma liste ('+pr[1]+')</button><button class="chip '+(S.tab=="note"?"on":"")+'" onclick="S.tab=\'note\';ren()">📝 Note'+(noteOf(l)?' ●':'')+'</button></div>';
+if(S.tab=="note")return h+noteHtml(l);
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
 l.items.forEach(function(it,j){h+='<div class="it '+(it.done?"done":"")+'" onclick="chk('+j+')"><div class="cb">'+(it.done?"✓":"")+'</div><span class="n" style="flex:1;min-width:0">'+esc(it.n)+byline(it)+(qty(it)>1&&it.p?'<div class="by">'+mo(it.p)+' / pièce</div>':"")+'</span>'+qtyCtl(j,qty(it))+'<span class="pr">'+(it.p?mo(it.p*qty(it)):"")+'</span><button class="x" title="Retirer complètement" onclick="event.stopPropagation();rm('+j+')">✕</button></div>'});
 h+='<div class="card row sp"><span class="mut">Cochés</span><b>'+pr[0]+' / '+pr[1]+'</b></div>';
@@ -304,16 +333,59 @@ function valid(){
 function arch(){var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button><h1 class="logo" style="margin:0">Archives ('+S.arch.length+')</h1></div><p class="mut">Tes listes validées, rangées ici avec leur date, leurs quantités et leur total.</p>'
 +(S.archMsg?'<div class="upd"><b>'+esc(S.archMsg)+'</b><div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="S.archMsg=\'\';S.view=\'home\';ren()">← Retour à mes listes</button><button class="btn sec sm" onclick="S.archMsg=\'\';ren()">OK</button></div></div>':"");
 if(!S.arch.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">🗂</div><p class="mut">Aucune liste archivée.<br>Valide une liste pour la retrouver ici.</p></div>';
-S.arch.forEach(function(l,i){h+='<div class="card"><div class="row sp"><b>'+esc(l.name)+'</b><button class="x" onclick="delA('+i+')">'+(l.ask?"Confirmer ?":"🗑")+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+' · ✅ validée le '+esc(l.vdate||"")+'</div><div class="row sp" style="margin-top:8px"><span class="mut">'+l.items.length+' produits · '+l.items.reduce(function(a,i){return a+qty(i)},0)+' exemplaires · Total '+mo(tot(l))+'</span><div class="row"><button class="btn sec sm" onclick="det(S.arch['+i+'])">📋 Détails</button><button class="btn sm" onclick="reuse('+i+')">↺ Réutiliser</button></div></div></div>'});
+S.arch.forEach(function(l,i){h+='<div class="card"><div class="row sp"><b>'+esc(l.name)+'</b><button class="x" onclick="delA('+i+')">'+(l.ask?"Confirmer ?":"🗑")+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+' · ✅ validée le '+esc(l.vdate||"")+'</div>'+(noteOf(l)?'<div class="noteView">📝 '+esc(noteOf(l))+'</div>'+noteMetaHtml(l):"")+'<div class="row sp" style="margin-top:8px"><span class="mut">'+l.items.length+' produits · '+l.items.reduce(function(a,i){return a+qty(i)},0)+' exemplaires · Total '+mo(tot(l))+'</span><div class="row"><button class="btn sec sm" onclick="det(S.arch['+i+'])">📋 Détails</button><button class="btn sm" onclick="reuse('+i+')">↺ Réutiliser</button></div></div></div>'});
 return h}
 function delA(i){if(S.arch[i].ask){S.arch.splice(i,1);save();ren();return}
 S.arch.forEach(function(l){l.ask=0});S.arch[i].ask=1;ren();setTimeout(function(){if(S.arch[i]){S.arch[i].ask=0;ren()}},2500)}
-function reuse(i){var a=S.arch[i];S.lists.unshift({name:a.name,date:"",store:a.store,items:a.items.map(function(x){return{n:x.n,p:x.p,c:x.c,done:false,q:qty(x)}})});save();openL(0)}
+function reuse(i){var a=S.arch[i];S.lists.unshift({name:a.name,date:"",store:a.store,note:noteOf(a),noteBy:String(a.noteBy||""),noteAt:String(a.noteAt||""),items:a.items.map(function(x){return{n:x.n,p:x.p,c:x.c,done:false,q:qty(x)}})});save();openL(0)}
 function mkcode(l){var o={n:l.name,d:l.date||"",s:l.store||"",i:l.items.map(function(x){return[x.n,x.p||0,x.c||""]})};S.code="TDC1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));return S.code}
 function cpy(){var t=$("#sc"),ok=false;t.select();try{ok=document.execCommand("copy")}catch(e){}try{navigator.clipboard.writeText(S.code)}catch(e){}$("#sm").textContent=ok?"Code copié ✅":"Sélectionne le code et copie-le."}
 function shr(){if(navigator.share){navigator.share({title:"ToDoCourse",text:"Ma liste de courses ToDoCourse :\n"+S.code}).catch(function(){})}else cpy()}
 function doImp(){var v=($("#ic").value||"").trim(),k=v.indexOf("TDC1:");if(k<0){$("#im").textContent="Code invalide ❌";return}
-try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"")))));S.lists.unshift({name:o.n,date:o.d,store:o.s,items:o.i.map(function(x){return{n:x[0],p:x[1],c:x[2],done:false}})});S.sheet=null;save();openL(0)}catch(e){$("#im").textContent="Code invalide ❌"}}
+try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"")))));S.lists.unshift({name:o.n,date:o.d,store:o.s,note:"",noteBy:"",noteAt:"",items:o.i.map(function(x){return{n:x[0],p:x[1],c:x[2],done:false}})});S.sheet=null;save();openL(0)}catch(e){$("#im").textContent="Code invalide ❌"}}
+
+/* ===== Note libre (v2.0) =====
+   Liste locale : note/noteBy/noteAt dans l'objet liste (donc
+   localStorage + sauvegarde Google users/<uid> via cloudData).
+   Liste partagée : mêmes champs dans sharedLists/<code>,
+   synchronisés par le polling REST existant. La sauvegarde est
+   débouncée et le polling ne re-rend jamais le champ pendant
+   la frappe (voir rtApplyRemote + ren). */
+var NOTE={timer:null,code:"",lastType:0};
+function noteOf(l){return String((l&&l.note)||"").slice(0,2000)}
+function noteWhen(l){if(!l||!l.noteAt)return "";var d=new Date(l.noteAt);return isNaN(d.getTime())?"":d.toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}
+function noteMetaHtml(l){if(!noteOf(l)&&!(l&&l.noteBy))return "";var w=noteWhen(l);
+return '<div class="mut" id="noteMeta" style="margin-top:6px">'+(l.noteBy?'✍️ Dernière modification par <b>'+esc(l.noteBy)+'</b>':"")+(w?' · '+esc(w):"")+'</div>'}
+function noteHtml(l){
+return '<div class="card"><b>📝 Note</b><p class="mut">Un truc de dernière minute qui n\'est pas au catalogue, ou quelque chose à expliquer : écris-le ici.'
++(l.rtId?' La note est <b>partagée en temps réel</b> avec les membres de la liste.':' La note reste sur cette liste, sur ton appareil'+(S.account?' et dans ta sauvegarde Google.':'.'))
++'</p><textarea id="noteTxt" class="noteTxt" maxlength="2000" placeholder="ex : prendre le lait sans lactose pour mamie, et passer à la pharmacie après…" oninput="noteInput(this.value)" onblur="noteBlur()">'+esc(noteOf(l))+'</textarea>'
++noteMetaHtml(l)
++'<div class="mut" id="noteStatus" style="margin-top:6px">'+(noteOf(l)?"✅ Note enregistrée.":"")+'</div></div>'}
+function noteSay(m){var e=document.getElementById("noteStatus");if(e)e.textContent=m}
+function noteInput(v){
+var l=S.lists[S.cur];if(!l)return;
+l.note=String(v||"").slice(0,2000);l.noteBy=myPseudo();l.noteAt=new Date().toISOString();
+NOTE.code=l.rtId||"local";NOTE.lastType=Date.now();
+save();
+var meta=document.getElementById("noteMeta");
+if(meta)meta.innerHTML='✍️ Dernière modification par <b>'+esc(l.noteBy)+'</b> · '+esc(noteWhen(l));
+noteSay("✍️ Enregistrement…");
+clearTimeout(NOTE.timer);
+NOTE.timer=setTimeout(function(){NOTE.timer=null;
+if(l.rtId){rtPush(l,true);noteSay("✅ Note partagée avec les membres.")}
+else noteSay("✅ Note enregistrée.");
+},700);
+}
+function noteBlur(){
+var l=S.lists[S.cur];if(!l)return;
+if(NOTE.timer){clearTimeout(NOTE.timer);NOTE.timer=null;
+if(l.rtId)rtPush(l,true);noteSay(l.rtId?"✅ Note partagée avec les membres.":"✅ Note enregistrée.")}
+}
+function noteTyping(l){
+var ae=document.activeElement;
+return !!(l&&ae&&ae.id==="noteTxt"&&S.view==="list"&&S.lists[S.cur]===l);
+}
 
 /* ===== Partage temps réel Firebase (API REST, sans SDK) =====
    v1.4 : le SDK Firestore compat ne parvenait pas à joindre le
@@ -335,7 +407,7 @@ try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
-var APP_VERSION="1.9";
+var APP_VERSION="2.0";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -376,7 +448,7 @@ var RT_AV_MAX=60000;
 function cleanAvatar(a){
   a=String(a||"");
   if(a.indexOf("data:image/")===0)return a.length<=RT_AV_MAX?a:"🙂";
-  if(a.indexOf("https://")===0&&a.length<=500&&/[<>"']/.test(a)===false)return a;
+  if(/^https?:\/\//.test(a)&&a.length<=500&&/[<>"']/.test(a)===false)return a;
   if(a&&a.length<=16&&/[<>"']/.test(a)===false)return a;
   return "🙂";
 }
@@ -430,6 +502,7 @@ function rtApplyStatus(l,d){
   S.gone=S.gone||{};S.gone[code]=st;
   if(st==="archived"){
     l.name=d.name||l.name;l.date=d.date||"";l.store=d.store||"";l.items=cleanItems(d.items);
+    l.note=String(d.note||"").slice(0,2000);l.noteBy=String(d.noteBy||"");l.noteAt=d.noteAt?String(d.noteAt):"";
     var when=d.statusAt?new Date(d.statusAt):new Date();
     if(isNaN(when.getTime()))when=new Date();
     rtUnsub(l);removeLocalList(l);l.archivedCode=code;stripRt(l);
@@ -594,8 +667,13 @@ function rtFail(e){
 function cleanItems(items){return (items||[]).map(function(i){return{n:String(i.n||""),p:Number(i.p)||0,c:String(i.c||"Autres"),done:!!i.done,q:qty(i),by:String(i.by||""),doneBy:String(i.doneBy||"")}}).filter(function(i){return i.n})}
 function rtPayload(l){var m={};if(RT.uid)m[RT.uid]=myMember();
   return{name:l.name||"Liste de courses",date:l.date||"",store:l.store||"",items:cleanItems(l.items),
+  note:noteOf(l),noteBy:String(l.noteBy||""),noteAt:l.noteAt?new Date(l.noteAt):null,
   members:m,updatedBy:RT.uid||"",updatedByPseudo:myPseudo(),updatedAt:new Date()}}
-function rtMasks(){var m=["name","date","store","items","updatedBy","updatedByPseudo","updatedAt"];
+function rtMasks(withNote){var m=["name","date","store","items","updatedBy","updatedByPseudo","updatedAt"];
+  /* La note n'est écrite que lors d'une sauvegarde de note (ou à
+     la création du partage) : pousser des produits ne doit jamais
+     écraser la note qu'un autre membre est en train d'écrire. */
+  if(withNote)m.push("note","noteBy","noteAt");
   if(RT.uid)m.push("members."+RT.uid);return m}
 function rtCode(){var a="ABCDEFGHJKMNPQRSTUVWXYZ23456789",c="";for(var i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function rtShare(){
@@ -642,6 +720,8 @@ function rtJoin(){
       if(RT.uid&&normBanned(d.banned)[RT.uid]){
         rtSay("🚫 Tu as été retiré de cette liste par l'administrateur, tu ne peux pas la rejoindre à nouveau.");return}
       var l={name:d.name||"Liste partagée",date:d.date||"",store:d.store||"",
+        note:String(d.note||"").slice(0,2000),noteBy:String(d.noteBy||""),
+        noteAt:d.noteAt?String(d.noteAt):"",
         items:cleanItems(d.items),rtId:code};
       rtStoreMeta(l,d);if(RT.uid)l.rtMembers[RT.uid]=myMember();
       S.lists.unshift(l);S.sheet=null;save();
@@ -669,10 +749,22 @@ function rtApplyRemote(l,d){
       ["members."+RT.uid,"updatedBy","updatedByPseudo","updatedAt"]).catch(function(){});
   }
   var metaChanged=JSON.stringify({o:l.rtOwner,op:l.rtOwnerPseudo,m:l.rtMembers,b:l.rtBanned,st:l.rtStatus})!==before;
-  var remote={name:d.name||l.name,date:d.date||"",store:d.store||"",items:cleanItems(d.items)};
-  var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items)};
+  var remote={name:d.name||l.name,date:d.date||"",store:d.store||"",items:cleanItems(d.items),
+    note:String(d.note||"").slice(0,2000),noteBy:String(d.noteBy||""),noteAt:d.noteAt?String(d.noteAt):""};
+  var local={name:l.name,date:l.date||"",store:l.store||"",items:cleanItems(l.items),
+    note:noteOf(l),noteBy:String(l.noteBy||""),noteAt:String(l.noteAt||"")};
+  if(noteTyping(l)){
+    /* Frappe en cours : on applique le reste en mémoire mais on ne
+       re-rend pas l'écran et on ne touche pas à la note locale,
+       qui partira avec la sauvegarde débouncée. */
+    if(remote.note!==local.note&&remote.noteBy&&remote.noteBy!==myPseudo())
+      noteSay("💡 "+remote.noteBy+" a aussi modifié la note pendant que tu écris : ta version en cours sera conservée.");
+    l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
+    save();return;
+  }
   if(JSON.stringify(remote)===JSON.stringify(local)&&!metaChanged){save();return}
   l.name=remote.name;l.date=remote.date;l.store=remote.store;l.items=remote.items;
+  l.note=remote.note;l.noteBy=remote.noteBy;l.noteAt=remote.noteAt;
   save();
   var y=window.scrollY,active=document.activeElement,aid=active&&active.id;
   ren();window.scrollTo(0,y);
@@ -715,7 +807,7 @@ function rtUnsub(l){
   if(sub){if(sub.timer)clearInterval(sub.timer);delete RT.subs[l.rtId]}
   if(RT.timers[l.rtId]){clearTimeout(RT.timers[l.rtId]);delete RT.timers[l.rtId]}
 }
-function rtPush(l){
+function rtPush(l,withNote){
   if(!l||!l.rtId||!rtConfigured())return;
   if(RT.uid&&l.rtBanned&&l.rtBanned[RT.uid])return;
   if(l.rtStatus&&l.rtStatus!=="active")return;
@@ -725,7 +817,7 @@ function rtPush(l){
     delete RT.timers[code];
     RT.pending[code]=(RT.pending[code]||0)+1;
     rtInit().then(function(){
-      return rtPatchDoc(code,rtPayload(l),rtMasks());
+      return rtPatchDoc(code,rtPayload(l),rtMasks(withNote));
     }).then(function(){
       RT.pending[code]=Math.max(0,(RT.pending[code]||1)-1);
     },function(e){
@@ -779,7 +871,7 @@ function accountSave(){try{if(S.account)localStorage.setItem("tdc_account",JSON.
 function accountHtml(){
   var h='<div class="card"><b>👤 Compte</b>';
   if(S.account&&S.account.provider==="google"){
-    h+='<div class="memb"><div class="av">'+avh(S.account.photo||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(S.account.name||"Compte Google")+'</b>'
+    h+='<div class="memb"><div class="av">'+avh(S.account.photo||(S.profile&&S.profile.av)||"🙂",(S.profile&&S.profile.av)||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(S.account.name||"Compte Google")+'</b>'
       +'<div class="mut">'+esc(S.account.email||"")+'</div>'
       +'<div class="mut">☁️ Sauvegarde en ligne activée</div></span></div>'
       +(S.cloudMsg?'<div class="mut">'+esc(S.cloudMsg)+'</div>':"")
@@ -885,7 +977,9 @@ function googleLoginNative(){
   var init=(plugin.initialize?plugin.initialize({clientId:GOOGLE_WEB_CLIENT_ID,scopes:["profile","email"],grantOfflineAccess:false}):Promise.resolve());
   Promise.resolve(init).then(function(){return plugin.signIn()}).then(function(user){
     var token=user&&user.authentication&&user.authentication.idToken;
-    if(token)googleExchange(token);
+    var hint={name:(user&&(user.name||user.displayName))||"",email:(user&&user.email)||"",
+      photo:(user&&(user.imageUrl||user.picture||user.photoUrl))||jwtPicture(token)};
+    if(token)googleExchange(token,hint);
     else gMsg("⚠️ Google n'a pas renvoyé de jeton de connexion. Tu restes en invité, rien n'est perdu.");
   }).catch(function(e){
     var m=String((e&&(e.message||e.code))||e||"");
@@ -896,6 +990,7 @@ function googleLoginNative(){
   });
 }
 function googleLogin(){
+  if(typeof keep==="function"&&document.getElementById("ps"))keep();
   if(!googleConfigured()){gMsg("⏳ Connexion Google bientôt disponible.");return}
   if(isNative()){googleLoginNative();return}
   gMsg("Ouverture de la connexion Google…");
@@ -912,13 +1007,32 @@ function googleLogin(){
     }
   });
 }
+function jwtPicture(token){
+  try{
+    var part=String(token||"").split(".")[1];if(!part)return "";
+    part=part.replace(/-/g,"+").replace(/_/g,"/");
+    while(part.length%4)part+="=";
+    var claims=JSON.parse(decodeURIComponent(escape(atob(part))));
+    return String(claims.picture||"");
+  }catch(e){return ""}
+}
 function googleExchangeAccess(accessToken){
-  googleExchangePost("access_token="+encodeURIComponent(accessToken)+"&providerId=google.com");
+  /* L'échange Firebase ne renvoie pas toujours la photo : on la
+     récupère via l'endpoint userinfo Google (scope profile). */
+  fetch("https://openidconnect.googleapis.com/v1/userinfo",
+    {headers:{"Authorization":"Bearer "+accessToken}})
+  .then(function(r){return r.ok?r.json():null})
+  .catch(function(){return null})
+  .then(function(u){
+    googleExchangePost("access_token="+encodeURIComponent(accessToken)+"&providerId=google.com",
+      u?{name:u.name||"",email:u.email||"",photo:u.picture||""}:null);
+  });
 }
-function googleExchange(credential){
-  googleExchangePost("id_token="+encodeURIComponent(credential)+"&providerId=google.com");
+function googleExchange(credential,hint){
+googleExchangePost("id_token="+encodeURIComponent(credential)+"&providerId=google.com",
+  hint||{photo:jwtPicture(credential)});
 }
-function googleExchangePost(postBody){
+function googleExchangePost(postBody,hint){
   S.cloudMsg="Connexion à ton compte…";ren();
   var body={postBody:postBody,
     requestUri:(location.origin&&location.origin!=="null")?location.origin:"http://localhost",
@@ -935,9 +1049,10 @@ function googleExchangePost(postBody){
     var a={idToken:d.idToken,refreshToken:d.refreshToken,uid:d.localId,
       expiresAt:Date.now()+((parseInt(d.expiresIn,10)||3600)*1000)};
     rtAuthSave(a);RT.ready=Promise.resolve(a);
-    S.account={provider:"google",name:d.displayName||"",email:d.email||"",photo:d.photoUrl||""};
+    S.account={provider:"google",name:d.displayName||(hint&&hint.name)||"",
+      email:d.email||(hint&&hint.email)||"",photo:d.photoUrl||(hint&&hint.photo)||""};
     accountSave();
-    if((!S.profile||!S.profile.av||S.profile.av==="🙂")&&S.account.photo&&S.profile){/* photo Google en repli via myAvatar */}
+    if(!S.profile)prefillFromGoogle();
     S.cloudMsg="✅ Connecté avec Google. Synchronisation de ta sauvegarde…";ren();
     S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});
     return cloudRestore();
@@ -974,7 +1089,7 @@ function cloudQueue(){
   CLOUD.timer=setTimeout(cloudPush,1500);
 }
 function cloudPush(){
-  if(!S.account||S.account.provider!=="google"||CLOUD.busy)return Promise.resolve();
+  if(!S.account||S.account.provider!=="google"||CLOUD.busy||!S.profile)return Promise.resolve();
   var data=cloudData(),hash=JSON.stringify(data);
   if(hash===CLOUD.hash)return Promise.resolve();
   CLOUD.busy=true;
@@ -983,9 +1098,11 @@ function cloudPush(){
     return rtReqPath("PATCH","users/"+encodeURIComponent(RT.uid),{fields:fields},
       Object.keys(data).map(function(m){return "updateMask.fieldPaths="+encodeURIComponent(m)}).join("&"));
   }).then(function(){CLOUD.hash=hash;CLOUD.busy=false;
-    S.cloudMsg="☁️ Sauvegarde en ligne à jour.";var e=document.getElementById("rtm");ren();
+    S.cloudMsg="☁️ Sauvegarde en ligne à jour.";
+    if(!(document.activeElement&&document.activeElement.id==="noteTxt"))ren();
   }).catch(function(e){CLOUD.busy=false;
-    S.cloudMsg="⚠️ Sauvegarde en ligne impossible pour le moment ("+((e&&(e.code||e.message))||"erreur")+(e&&e.status?(" · HTTP "+e.status):"")+"). Tes données restent sur cet appareil.";ren()});
+    S.cloudMsg="⚠️ Sauvegarde en ligne impossible pour le moment ("+((e&&(e.code||e.message))||"erreur")+(e&&e.status?(" · HTTP "+e.status):"")+"). Tes données restent sur cet appareil.";
+    if(!(document.activeElement&&document.activeElement.id==="noteTxt"))ren()});
 }
 function cloudRestore(){
   if(!S.account||S.account.provider!=="google")return Promise.resolve();
@@ -1021,6 +1138,25 @@ function cloudRestore(){
     throw e;
   });
 }
+var PHOTO_TRIED=false;
+function refreshAccountPhoto(){
+  /* Session Google déjà ouverte sans photo (anciennes versions) :
+     on la récupère via accounts:lookup, sans reconnexion. */
+  if(PHOTO_TRIED||!S.account||S.account.provider!=="google"||S.account.photo)return;
+  PHOTO_TRIED=true;
+  rtInit().then(function(){
+    return rtFetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(FIREBASE_CONFIG.apiKey),
+      {method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({idToken:RT.token})});
+  }).then(function(d){
+    var u=d&&d.users&&d.users[0];if(!u)return;
+    var photo=u.photoUrl||"";
+    if(!photo&&(u.providerUserInfo||[]).length)
+      photo=(u.providerUserInfo.filter(function(x){return x.photoUrl})[0]||{}).photoUrl||"";
+    if(photo){S.account.photo=photo;accountSave();ren();
+      S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});}
+  }).catch(function(){});
+}
 function rtBoot(){if(!rtConfigured())return;S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
 function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
   function done(){rtSay("Code ami copié ✅ : "+l.rtId)}
@@ -1030,5 +1166,5 @@ window.addEventListener("online",function(){rtBoot()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")Object.keys(RT.subs).forEach(rtPoll)});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
 try{rtAuthLoad()}catch(e){}
-ren();rtBoot();
+ren();rtBoot();refreshAccountPhoto();
 </script></body></html>
