@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Profil corrigé : boutons bien espacés sans chevauchement, compte Google déplacé de l'accueil vers le profil, responsive mobile renforcé."
+  "notes": "Suppression du profil depuis l'écran Profil, avec confirmation en deux temps : données locales, sauvegarde en ligne, appartenance aux listes partagées et réglages effacés."
 }

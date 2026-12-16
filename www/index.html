@@ -94,6 +94,10 @@ input,textarea,select{max-width:100%}
 .btnStack{display:flex;flex-direction:column;gap:12px;margin-top:16px;width:100%}
 .btnStack .btn{margin:0;width:100%}
 .profileActions{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.card.danger{border-color:#7f1d1d;background:linear-gradient(135deg,#2a0f16,#171322)}
+.btn.dangerBtn{background:linear-gradient(135deg,#991b1b,#7f1d1d);color:#fff;border:1px solid #b91c1c}
+.btn.dangerBtn:disabled{opacity:.55}
+.dangerList{margin:8px 0 8px 18px;padding:0;color:var(--mut);font-size:.9rem;line-height:1.5}
 @media (max-width:480px){
   .btnStack{gap:12px;margin-top:14px}
   .toggleRow{flex-wrap:wrap}
@@ -154,7 +158,7 @@ var RAW={"🍎 Fruits":"Pommes:2.5,Bananes:1.9,Oranges:2.2,Citrons:2.5,Fraises:3
 var CAT={};Object.keys(RAW).forEach(function(k){CAT[k]=RAW[k].split(",").map(function(x){var j=x.lastIndexOf(":");return[x.slice(0,j),parseFloat(x.slice(j+1))]})});
 var STORES=["Aldi","Lidl","Carrefour","Leclerc","Auchan","Intermarché","Monoprix"];
 var AV=["🦊","🐼","🦄","🐙","🐱","🐶","🦁","🐸","🌸","⚡","🚀","👾"];
-var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null,notifyMsg:"",notifyScope:"list",adminMsg:"",adminUsers:null,adminAsk:""};
+var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null,notifyMsg:"",notifyScope:"list",adminMsg:"",adminUsers:null,adminAsk:"",delAsk:false,delBusy:false,delMsg:""};
 try{var r=localStorage.getItem("tdc");if(r){var o=JSON.parse(r);S.profile=o.profile;S.lists=o.lists||[];S.arch=o.arch||[];S.gone=o.gone||{}}}catch(e){}
 try{S.account=JSON.parse(localStorage.getItem("tdc_account")||"null")}catch(e){}
 function logo(z){return '<svg width="'+z+'" height="'+z+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241447"/><stop offset="1" stop-color="#09070f"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".55"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient><linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="270" r="230" fill="url(#gl)"/><path d="M180 200V184A76 64 0 0 1 332 184V200" fill="none" stroke="#ede9fe" stroke-width="20" stroke-linecap="round"/><polygon points="171,226 341,226 364,380 148,380" fill="url(#bag)" stroke="url(#bag)" stroke-width="60" stroke-linejoin="round"/><line x1="160" y1="240" x2="352" y2="240" stroke="#fff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/><polyline points="204,318 242,356 312,280" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M398 128L405 150L427 157L405 164L398 186L391 164L369 157L391 150Z" fill="#f5f3ff"/></svg>'}
@@ -201,18 +205,20 @@ function onb(){var t=S.tmp;prefillFromGoogle();
 var acc=S.account&&S.account.provider==="google"?S.account:null;
 var avPrev=(!t.av||t.av==="🙂")&&acc&&acc.photo?acc.photo:t.av;
 var h='<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>';
+if(S.delMsg)h+='<div class="warn" style="text-align:left">'+esc(S.delMsg)+'</div>';
 h+=(typeof accountHtml==="function"?accountHtml():"");
 h+='<label>Pseudo *</label><input id="ps" maxlength="20" placeholder="Ton pseudo" value="'+esc(t.ps||"")+'">'
 +'<label>Budget moyen par semaine (facultatif)</label><input id="bu" type="number" inputmode="decimal" placeholder="ex : 80 €" value="'+esc(t.bu||"")+'">'
 +'<label>Avatar (facultatif)</label><div class="row" style="margin:8px 0"><div class="av" style="width:64px;height:64px">'+avh(avPrev,t.av||"🙂")+'</div><label class="btn sec sm" style="cursor:pointer;color:var(--tx)">📷 Importer une photo<input type="file" accept="image/*" hidden onchange="upl(this)"></label></div>'
 +'<div class="avs">'+AV.map(function(a){return '<button class="'+(t.av==a?"on":"")+'" onclick="pickAv(\''+a+'\')">'+a+'</button>'}).join("")+'</div>'
-+(typeof notifyReceiveHtml==="function"?notifyReceiveHtml():"")+'<div class="btnStack profileActions">'+(typeof adminEntryHtml==="function"?adminEntryHtml():"")+'<button class="btn" onclick="startP()">'+(acc?"Commencer":"Commencer en invité")+'</button></div></div>';
++(typeof notifyReceiveHtml==="function"?notifyReceiveHtml():"")+'<div class="btnStack profileActions">'+(typeof adminEntryHtml==="function"?adminEntryHtml():"")+'<button class="btn" onclick="startP()">'+(acc?"Commencer":"Commencer en invité")+'</button></div>'
++(t.editing&&typeof deleteProfileHtml==="function"?deleteProfileHtml():"")+'</div>';
 return h}
 function keep(){var p=$("#ps"),b=$("#bu");if(p)S.tmp.ps=p.value;if(b)S.tmp.bu=b.value}
 function pickAv(a){keep();S.tmp.av=a;ren()}
 function upl(inp){var f=inp.files[0];if(!f)return;keep();var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);S.tmp.av=c.toDataURL("image/jpeg",.8);ren()};im.src=rd.result};rd.readAsDataURL(f)}
 function startP(){keep();var p=(S.tmp.ps||"").trim();if(!p){$("#ps").style.borderColor="#f87171";return}
-S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot();if(typeof appUserPublish==="function")appUserPublish(true);setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
+S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};S.delAsk=false;S.delMsg="";save();ren();rtBoot();if(typeof appUserPublish==="function")appUserPublish(true);setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
 function prog(l){return[l.items.filter(function(i){return i.done}).length,l.items.length]}
 function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh((!p.av||p.av==="🙂")&&S.account&&S.account.photo?S.account.photo:p.av,p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">👤 Profil</button></div>';
 if(p.bu)h+='<div class="card row sp"><span class="mut">Budget hebdo</span><b>'+p.bu+' €</b></div>';
@@ -221,7 +227,7 @@ if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 1
 S.lists.forEach(function(l,i){var pr=prog(l);var pc=pr[1]?pr[0]/pr[1]*100:0;
 h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();askDel('+i+')">'+"🗑"+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
 h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
-function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av};S.profile=null;ren()}
+function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av,editing:true};S.profile=null;S.delAsk=false;S.delMsg="";ren()}
 function newL(){S.tmp={name:"",date:"",store:"",custom:""};S.sheet="new";ren()}
 function editL(){var l=S.lists[S.cur],c=STORES.indexOf(l.store)<0?l.store||"":"";S.tmp={name:l.name,date:l.date||"",store:c?"":l.store||"",custom:c};S.sheet="edit";ren()}
 function sheet(){var t=S.tmp;
@@ -639,7 +645,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="3.0";
+var APP_VERSION="3.1";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -1465,11 +1471,13 @@ function cloudData(){
     updatedAt:new Date()};
 }
 function cloudQueue(){
+  if(typeof DELETING_PROFILE!=="undefined"&&DELETING_PROFILE)return;
   if(!S.account||S.account.provider!=="google"||!rtConfigured())return;
   clearTimeout(CLOUD.timer);
   CLOUD.timer=setTimeout(cloudPush,1500);
 }
 function cloudPush(){
+  if(typeof DELETING_PROFILE!=="undefined"&&DELETING_PROFILE)return Promise.resolve();
   if(!S.account||S.account.provider!=="google"||CLOUD.busy||!S.profile)return Promise.resolve();
   var data=cloudData(),hash=JSON.stringify(data);
   if(hash===CLOUD.hash)return Promise.resolve();
@@ -2190,7 +2198,7 @@ function adminSaveConfig(silent){
     throw e;
   });
 }
-function appUserPublish(force){osLoginTags();
+function appUserPublish(force){if(typeof DELETING_PROFILE!=="undefined"&&DELETING_PROFILE)return;osLoginTags();
   if(!rtConfigured()||!S.profile)return;
   if(!force&&Date.now()-ADMIN.pubAt<60000)return;
   ADMIN.pubAt=Date.now();
@@ -2323,6 +2331,116 @@ window.addEventListener("pageshow",function(){rtPollAllSoon()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){rtPollAllSoon();notifyBcastPoll();checkUpdate(false)}});
 window.addEventListener("pagehide",function(){var l=S.lists[S.cur];if(l)noteLockRelease(l)});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
+
+/* ===== Suppression du profil (v3.1) =====
+   Depuis l'écran Profil uniquement (profil existant en cours
+   d'édition), confirmation en deux temps. Supprime données
+   locales, sauvegarde users/<uid>, registre appUsers/<uid>
+   (règles v3.1), appartenance aux listes partagées, clé
+   OneSignal locale et réglages ; déconnexion Google.
+   Ne touche jamais config/admins ni broadcast/global. */
+var DELETING_PROFILE=false;
+function deleteProfileHtml(){
+  var founder=(typeof isFounder==="function"&&isFounder());
+  var h='<div class="card danger" style="text-align:left;margin-top:22px"><b>🗑️ Supprimer mon profil</b>';
+  if(!S.delAsk){
+    h+='<div class="mut" style="margin:6px 0 10px">Supprime ton profil et tes données de cette application sur cet appareil.</div>'
+      +'<button class="btn dangerBtn" onclick="delProfileAsk()">🗑️ Supprimer mon profil</button>';
+  }else{
+    h+='<div style="margin:8px 0"><b>⚠️ Supprimer définitivement ton profil ?</b></div>'
+      +'<div class="mut">Seront supprimés, sans retour possible :</div>'
+      +'<ul class="dangerList"><li>ton profil, ton pseudo et ton avatar ;</li>'
+      +'<li>tes listes locales et tes archives sur cet appareil ;</li>'
+      +'<li>ta sauvegarde en ligne et ton inscription dans le registre des utilisateurs ;</li>'
+      +'<li>ton appartenance aux listes partagées (les listes restent pour les autres membres) ;</li>'
+      +'<li>tes réglages de notifications et, si elle est présente, ta clé OneSignal sur cet appareil ;</li>'
+      +'<li>ta connexion Google dans l\'application.</li></ul>'
+      +(founder?'<div class="warn">👑 <b>Compte fondatrice :</b> tu perdras le panel administratif et les droits de fondatrice sur cet appareil jusqu\'à te reconnecter avec ton compte Google fondatrice. Les modérateurs et les notifications déjà envoyées ne sont pas supprimés.</div>':"")
+      +'<div class="btnStack"><button class="btn dangerBtn" '+(S.delBusy?"disabled":"")+' onclick="delProfileConfirm()">'
+      +(S.delBusy?"Suppression en cours…":"Oui, supprimer définitivement")+'</button>'
+      +'<button class="btn sec" '+(S.delBusy?"disabled":"")+' onclick="delProfileCancel()">Annuler, garder mon profil</button></div>';
+  }
+  return h+'</div>';
+}
+function delProfileAsk(){keep();S.delAsk=true;S.delMsg="";ren();
+  var el=document.querySelector(".card.danger");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})}
+function delProfileCancel(){keep();S.delAsk=false;ren()}
+function delProfileConfirm(){
+  if(S.delBusy)return;
+  keep();S.delBusy=true;DELETING_PROFILE=true;ren();
+  var sharedCodes=S.lists.filter(function(l){return l.rtId}).map(function(l){return l.rtId});
+  var warnings=[];
+  var uid=null;
+  var online=Promise.resolve();
+  if(rtConfigured()){
+    online=rtInit().then(function(){
+      uid=RT.uid;
+      var jobs=[];
+      /* Retrait des listes partagées : on enlève uniquement
+         notre entrée members, la liste reste pour les autres. */
+      sharedCodes.forEach(function(code){
+        jobs.push(rtPatchDoc(code,{members:{},updatedBy:uid,updatedByPseudo:"Profil supprimé",updatedAt:new Date()},
+          ["members."+uid,"updatedBy","updatedByPseudo","updatedAt"])
+          .catch(function(){warnings.push("retrait d'une liste partagée")}));
+      });
+      jobs.push(rtReqPath("DELETE","users/"+encodeURIComponent(uid))
+        .catch(function(e){if(!e||e.status!==404)warnings.push("sauvegarde en ligne")}));
+      jobs.push(rtReqPath("DELETE","appUsers/"+encodeURIComponent(uid))
+        .catch(function(e){if(!e||e.status!==404)warnings.push("registre des utilisateurs (publie les règles Firestore v3.1)")}));
+      return Promise.all(jobs);
+    }).catch(function(){warnings.push("données en ligne (connexion impossible)")});
+  }
+  online.then(function(){
+    /* OneSignal : désinscription + retrait des tags de groupes. */
+    try{
+      var tags={};sharedCodes.forEach(function(c){tags["group_"+c]=""});
+      if(isNative()&&window.OneSignal){
+        var sub=(typeof osSub==="function")?osSub(OneSignal):null;
+        if(sub&&sub.optOut)sub.optOut();
+        if(OneSignal.User&&OneSignal.User.removeTags)OneSignal.User.removeTags(Object.keys(tags));
+        if(OneSignal.logout)OneSignal.logout();
+      }else if(OS.web&&window.OneSignalDeferred){
+        OneSignalDeferred.push(async function(OSw){
+          try{
+            var s2=(typeof osSub==="function")?osSub(OSw):null;
+            if(s2&&s2.optOut)await s2.optOut();
+            if(OSw.User&&OSw.User.removeTags)OSw.User.removeTags(Object.keys(tags));
+            if(OSw.logout)await OSw.logout();
+          }catch(e){}
+        });
+      }
+    }catch(e){}
+    /* Déconnexion Google native. */
+    try{if(isNative()){var pl=nativeGooglePlugin();if(pl&&pl.signOut)pl.signOut()}}catch(e){}
+    /* Arrêt des synchros en cours. */
+    try{clearTimeout(CLOUD.timer)}catch(e){}
+    S.lists.forEach(function(l){try{rtUnsub(l)}catch(e){}});
+    /* Effacement local complet (profil, listes, archives,
+       compte, auth, notifications, pseudo, clé OneSignal). */
+    ["tdc","tdc_account","tdc_local_updated","tdc_notify_on","tdc_notify_seen",
+     "tdc_notify_show_pseudo","tdc_os_key","tdc_rt_auth","tdc_update_notified"]
+     .forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
+    /* État comme au premier lancement. */
+    S.profile=null;S.lists=[];S.arch=[];S.gone={};S.account=null;S.tmp={};
+    S.view="home";S.cur=null;S.sheet=null;S.q="";S.tab="cat";S.det=null;
+    S.rtMsg="";S.notice="";S.kickAsk="";S.archMsg="";S.cloudMsg="";
+    S.notifyMsg="";S.adminMsg="";S.adminUsers=null;S.adminAsk="";
+    S.delAsk=false;S.delBusy=false;
+    S.delMsg=warnings.length
+      ?"🗑️ Profil supprimé sur cet appareil. ⚠️ Certaines données en ligne n'ont pas pu être effacées ("+warnings.join(", ")+") : si tu te reconnectes avec le même compte Google, une ancienne sauvegarde pourrait réapparaître."
+      :"🗑️ Ton profil a été supprimé. Tu peux en créer un nouveau quand tu veux.";
+    CLOUD.hash="";CLOUD.busy=false;
+    try{NOTIFY.seen={};NOTIFY.enabled=true;NOTIFY.showPseudo=true;NOTIFY.loaded=true}catch(e){}
+    try{ADMIN.config=null;ADMIN.pubAt=0}catch(e){}
+    RT.ready=null;RT.token=null;RT.uid=null;
+    DELETING_PROFILE=false;
+    ren();
+    /* Nouvelle identité anonyme propre, comme un premier lancement
+       (aucun profil publié tant qu'aucun profil n'est créé). */
+    try{rtBoot()}catch(e){}
+  });
+}
+
 try{rtAuthLoad()}catch(e){}
 ren();rtBoot();refreshAccountPhoto();updateWatchStart();
 </script></body></html>
