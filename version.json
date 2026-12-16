@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
-  "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse_v1_7.apk",
-  "notes": "Connexion Google native sur Android, un seul bouton Google aux couleurs de l'appli."
+  "version": "1.8.0",
+  "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
+  "notes": "Connexion Google corrigée sur le web et iPhone : la fenêtre Google s'ouvre depuis le bouton unique."
 }

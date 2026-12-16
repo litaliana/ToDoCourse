@@ -306,7 +306,7 @@ try{var o=JSON.parse(decodeURIComponent(escape(atob(v.slice(k+5).replace(/\s/g,"
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{}};
-var APP_VERSION="1.7";
+var APP_VERSION="1.8";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -796,7 +796,7 @@ function gisPromptMsg(n){
   return "Touche le bouton Google ci-dessus pour te connecter."+(r?" ("+r+")":"");
 }
 function gisLoad(cb){
-  if(window.google&&google.accounts&&google.accounts.id)return cb();
+  if(window.google&&google.accounts&&google.accounts.oauth2)return cb();
   GIS.queue.push(cb);
   if(GIS.loading)return;
   GIS.loading=true;
@@ -807,15 +807,43 @@ function gisLoad(cb){
     gMsg("⚠️ Impossible de charger la connexion Google (réseau ou blocage). Vérifie ta connexion internet, puis touche à nouveau « Se connecter avec Google ».")};
   document.head.appendChild(sc);
 }
+var TOKEN_CLIENT=null;
 function gisInit(){
-  if(GIS.init)return true;
-  google.accounts.id.initialize({client_id:GOOGLE_WEB_CLIENT_ID,callback:function(resp){
-    if(resp&&resp.credential)googleExchange(resp.credential);
-    else gMsg("⚠️ Connexion Google annulée ou refusée. Touche « Se connecter avec Google » pour réessayer.");
-  }});
+  if(TOKEN_CLIENT)return true;
+  TOKEN_CLIENT=google.accounts.oauth2.initTokenClient({
+    client_id:GOOGLE_WEB_CLIENT_ID,
+    scope:"openid email profile",
+    callback:function(resp){
+      if(resp&&resp.access_token)googleExchangeAccess(resp.access_token);
+      else if(resp&&resp.error)gMsg(gisErrorMsg(resp.error));
+      else gMsg("⚠️ Connexion Google annulée ou refusée. Touche « Se connecter avec Google » pour réessayer.");
+    },
+    error_callback:function(err){
+      gMsg(gisErrorMsg(err&&err.type));
+    }
+  });
   GIS.init=true;return true;
 }
-function mountGoogleButton(){return; /* v1.7 : aucun bouton GIS rendu, seul le bouton violet de l\'appli est visible */}
+function gisErrorMsg(type){
+  var origin=(location.origin&&location.origin!=="null")?location.origin:"cette origine";
+  if(type==="popup_failed_to_open")
+    return "⚠️ La fenêtre Google a été bloquée par le navigateur. Autorise les fenêtres surgissantes pour ce site, puis touche à nouveau « Se connecter avec Google ».";
+  if(type==="popup_closed")
+    return "Connexion Google annulée (fenêtre fermée). Touche « Se connecter avec Google » pour réessayer.";
+  if(type==="access_denied")
+    return "⚠️ Connexion Google refusée : l'accès n'a pas été autorisé. Réessaie et accepte la connexion.";
+  if(type==="invalid_client"||type==="unauthorized_client"||type==="origin_mismatch"||type==="redirect_uri_mismatch")
+    return "⚠️ Connexion Google refusée : l'origine "+origin+" n'est pas autorisée pour ce client OAuth. Ajoute-la dans Google Cloud Console (Identifiants → client OAuth Web → Origines JavaScript autorisées), puis réessaie.";
+  return "⚠️ Connexion Google impossible"+(type?" ("+type+")":"")+". Vérifie ta connexion, puis touche à nouveau « Se connecter avec Google ». Tu restes en invité, rien n'est perdu.";
+}
+function mountGoogleButton(){
+  /* v1.8 : aucun bouton GIS visible (un seul bouton violet).
+     On précharge GIS + le client OAuth dès l'affichage pour que
+     l'appui ouvre la popup Google immédiatement (Safari bloque
+     les popups ouvertes après un chargement asynchrone). */
+  if(isNative()||!googleConfigured()||TOKEN_CLIENT)return;
+  gisLoad(function(){try{gisInit()}catch(e){}});
+}
 function nativeGooglePlugin(){
   try{return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GoogleAuth)||null}catch(e){return null}
 }
@@ -842,24 +870,28 @@ function googleLogin(){
   if(!googleConfigured()){gMsg("⏳ Connexion Google bientôt disponible.");return}
   if(isNative()){googleLoginNative();return}
   gMsg("Ouverture de la connexion Google…");
-  mountGoogleButton();
+  if(TOKEN_CLIENT){
+    try{TOKEN_CLIENT.requestAccessToken({prompt:"select_account"});return}
+    catch(e){gMsg(gisErrorMsg(e&&e.type));return}
+  }
   gisLoad(function(){
     try{
       gisInit();
-      mountGoogleButton();
-      google.accounts.id.prompt(function(n){
-        if(n&&((n.isNotDisplayed&&n.isNotDisplayed())||(n.isSkippedMoment&&n.isSkippedMoment())||(n.isDismissedMoment&&n.isDismissedMoment()))){
-          var msg=gisPromptMsg(n);if(msg)gMsg(msg);
-        }
-      });
+      TOKEN_CLIENT.requestAccessToken({prompt:"select_account"});
     }catch(e){
       gMsg("⚠️ Connexion Google indisponible ("+((e&&e.message)||"erreur")+") : vérifie que l'origine "+((location.origin&&location.origin!=="null")?location.origin:"actuelle")+" est autorisée dans Google Cloud Console. Tu restes en invité.");
     }
   });
 }
+function googleExchangeAccess(accessToken){
+  googleExchangePost("access_token="+encodeURIComponent(accessToken)+"&providerId=google.com");
+}
 function googleExchange(credential){
+  googleExchangePost("id_token="+encodeURIComponent(credential)+"&providerId=google.com");
+}
+function googleExchangePost(postBody){
   S.cloudMsg="Connexion à ton compte…";ren();
-  var body={postBody:"id_token="+encodeURIComponent(credential)+"&providerId=google.com",
+  var body={postBody:postBody,
     requestUri:(location.origin&&location.origin!=="null")?location.origin:"http://localhost",
     returnSecureToken:true,returnIdpCredential:true};
   var url="https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key="+encodeURIComponent(FIREBASE_CONFIG.apiKey);
