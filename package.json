@@ -1,6 +1,6 @@
 {
   "name": "todocourse",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "ToDoCourse - liste de courses",
   "dependencies": {

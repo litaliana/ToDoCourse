@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Note partagée : quand un membre écrit, la note est temporairement en lecture seule pour les autres, avec l'indication de qui est en train d'écrire. Fini le bazar quand on écrit à deux en même temps !"
+  "notes": "Note : le clavier ne s'ouvre plus tout seul chez les autres membres et la page ne défile plus quand quelqu'un écrit."
 }

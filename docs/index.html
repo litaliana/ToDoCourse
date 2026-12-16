@@ -172,7 +172,7 @@ function avh(a,fb){a=String(a||"");fb=String(fb||"🙂");var f=/^(data:image\/|h
 function ren(){var ae=document.activeElement,keepNote=null;
 if(ae&&ae.id==="noteTxt"&&typeof noteBusy==="function"&&noteBusy())keepNote={v:ae.value,a:ae.selectionStart,b:ae.selectionEnd,y:window.scrollY};
 var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
-if(keepNote){var ne=document.getElementById("noteTxt");if(ne){ne.value=keepNote.v;ne.focus();try{ne.setSelectionRange(keepNote.a,keepNote.b)}catch(e){}window.scrollTo(0,keepNote.y)}}
+if(keepNote){var ne=document.getElementById("noteTxt");if(ne){ne.value=keepNote.v;try{ne.focus({preventScroll:true})}catch(e){ne.focus()}try{ne.setSelectionRange(keepNote.a,keepNote.b)}catch(e){}window.scrollTo(0,keepNote.y)}}
 if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
 function prefillFromGoogle(){
   /* Pré-remplit pseudo/avatar depuis le compte Google sans écraser
@@ -447,7 +447,7 @@ function noteLockUi(l){
     bar.textContent=other?("✍️ "+other.pseudo+" est en train d'écrire… la note est temporairement en lecture seule."): "";
   }
   var e=document.getElementById("noteTxt");
-  if(e)e.readOnly=!!other;
+  if(e){e.readOnly=!!other;if(other&&document.activeElement===e&&!noteBusy())e.blur()}
   var st=document.getElementById("noteStash");
   if(st)st.innerHTML=noteStashHtml(l);
 }
@@ -632,7 +632,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.2";
+var APP_VERSION="2.3";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -1015,10 +1015,14 @@ function rtApplyRemote(l,d){
   }
   var y=window.scrollY,active=document.activeElement,aid=active&&active.id;
   var caret=(aid==="noteTxt")?active.selectionStart:null;
+  /* Lecteur (focus sans frappe) ou verrou adverse : jamais de
+     refocus, sinon le clavier s'ouvre et la page défile en bas. */
+  var readerNote=(aid==="noteTxt"&&(!noteBusy()||!!noteLockOther(l)));
+  if(readerNote&&active.blur)active.blur();
   ren();window.scrollTo(0,y);
-  if(aid==="sq"){var e=document.getElementById("sq");if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
-  if(aid==="noteTxt"){var ne=document.getElementById("noteTxt");if(ne){ne.focus();
-    try{ne.setSelectionRange(Math.min(caret||0,ne.value.length),Math.min(caret||0,ne.value.length))}catch(x){}}}
+  if(aid==="sq"){var e=document.getElementById("sq");if(e){try{e.focus({preventScroll:true})}catch(x){e.focus()}try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}window.scrollTo(0,y)}}
+  if(aid==="noteTxt"&&!readerNote){var ne=document.getElementById("noteTxt");if(ne){try{ne.focus({preventScroll:true})}catch(x){ne.focus()}
+    try{ne.setSelectionRange(Math.min(caret||0,ne.value.length),Math.min(caret||0,ne.value.length))}catch(x){}window.scrollTo(0,y)}}
 }
 function rtPollDelay(code){
   var sub=RT.subs[code],l=sub&&sub.list;
