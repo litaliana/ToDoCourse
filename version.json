@@ -1,5 +1,5 @@
 {
-  "version": "2.9.0",
+  "version": "3.0.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Choix d'afficher ou non ton pseudo dans les notifications globales du panel administratif (groupes : pseudo toujours affiché), et correction de l'enregistrement OneSignal et des messages d'erreur push."
+  "notes": "Profil corrigé : boutons bien espacés sans chevauchement, compte Google déplacé de l'accueil vers le profil, responsive mobile renforcé."
 }

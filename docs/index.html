@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>ToDoCourse</title>
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -98,7 +99,14 @@ input,textarea,select{max-width:100%}
 .notifyBanner{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 24px));z-index:30;background:linear-gradient(135deg,#3b0764,#241447);border:1px solid var(--pr);border-radius:18px;padding:14px 16px;box-shadow:0 14px 34px #000a;display:none}.notifyBanner.show{display:block;animation:sheetup .22s ease}.notifyBanner b{color:#e9d5ff}.notifyBanner .x{float:right}.notifyTxt{height:74px;font-family:inherit;font-size:1rem}.toggleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .noteView{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:8px;line-height:1.45}
 .tabs .chip{min-width:0;padding-left:8px;padding-right:8px}
+.btn{display:block}
+.btnStack{display:flex;flex-direction:column;gap:12px;margin-top:16px;width:100%}
+.btnStack .btn{margin:0;width:100%}
+.profileActions{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 @media (max-width:480px){
+  .btnStack{gap:12px;margin-top:14px}
+  .toggleRow{flex-wrap:wrap}
+  .toggleRow .btn{flex:none}
   #app{padding:14px 12px 96px}
   h1{font-size:1.35rem}
   .card,.upd{padding:13px}
@@ -202,22 +210,12 @@ function onb(){var t=S.tmp;prefillFromGoogle();
 var acc=S.account&&S.account.provider==="google"?S.account:null;
 var avPrev=(!t.av||t.av==="🙂")&&acc&&acc.photo?acc.photo:t.av;
 var h='<div class="center"><div style="display:flex;justify-content:center;margin-bottom:6px">'+logo(104)+'</div><h1 class="logo" style="text-align:center;font-size:2rem">ToDoCourse</h1><p class="mut" style="text-align:center">Crée ton profil pour commencer</p>';
-if(acc){
-  h+='<div class="card"><div class="memb"><div class="av">'+avh(acc.photo||t.av||"🙂",t.av||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(acc.name||"Compte Google")+'</b>'
-    +'<div class="mut">'+esc(acc.email||"")+'</div>'
-    +'<div class="mut">☁️ Sauvegarde en ligne activée dès le départ</div></span></div>'
-    +(S.cloudMsg?'<div class="mut" id="gmsg">'+esc(S.cloudMsg)+'</div>':"")+'</div>';
-}else if(typeof googleConfigured==="function"&&googleConfigured()){
-  h+='<button class="btn" onclick="googleLogin()">Se connecter avec Google</button>'
-    +'<p class="mut" style="text-align:center;margin:8px 0 2px">Connexion dès le départ : pseudo et photo pré-remplis, sauvegarde en ligne activée, et ta sauvegarde retrouvée si tu en as déjà une.</p>'
-    +'<div class="mut" id="gmsg" style="text-align:center">'+esc(S.cloudMsg||"")+'</div>'
-    +'<p class="mut" style="text-align:center;margin:14px 0 6px">— ou continue sans compte, en invité —</p>';
-}
+h+=(typeof accountHtml==="function"?accountHtml():"");
 h+='<label>Pseudo *</label><input id="ps" maxlength="20" placeholder="Ton pseudo" value="'+esc(t.ps||"")+'">'
 +'<label>Budget moyen par semaine (facultatif)</label><input id="bu" type="number" inputmode="decimal" placeholder="ex : 80 €" value="'+esc(t.bu||"")+'">'
 +'<label>Avatar (facultatif)</label><div class="row" style="margin:8px 0"><div class="av" style="width:64px;height:64px">'+avh(avPrev,t.av||"🙂")+'</div><label class="btn sec sm" style="cursor:pointer;color:var(--tx)">📷 Importer une photo<input type="file" accept="image/*" hidden onchange="upl(this)"></label></div>'
 +'<div class="avs">'+AV.map(function(a){return '<button class="'+(t.av==a?"on":"")+'" onclick="pickAv(\''+a+'\')">'+a+'</button>'}).join("")+'</div>'
-+(typeof notifyReceiveHtml==="function"?notifyReceiveHtml():"")+(typeof adminEntryHtml==="function"?adminEntryHtml():"")+'<button class="btn" onclick="startP()">'+(acc?"Commencer":"Commencer en invité")+'</button></div>';
++(typeof notifyReceiveHtml==="function"?notifyReceiveHtml():"")+'<div class="btnStack profileActions">'+(typeof adminEntryHtml==="function"?adminEntryHtml():"")+'<button class="btn" onclick="startP()">'+(acc?"Commencer":"Commencer en invité")+'</button></div></div>';
 return h}
 function keep(){var p=$("#ps"),b=$("#bu");if(p)S.tmp.ps=p.value;if(b)S.tmp.bu=b.value}
 function pickAv(a){keep();S.tmp.av=a;ren()}
@@ -225,13 +223,13 @@ function upl(inp){var f=inp.files[0];if(!f)return;keep();var rd=new FileReader()
 function startP(){keep();var p=(S.tmp.ps||"").trim();if(!p){$("#ps").style.borderColor="#f87171";return}
 S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot();if(typeof appUserPublish==="function")appUserPublish(true);setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
 function prog(l){return[l.items.filter(function(i){return i.done}).length,l.items.length]}
-function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh((!p.av||p.av==="🙂")&&S.account&&S.account.photo?S.account.photo:p.av,p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">Profil</button></div>';
+function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh((!p.av||p.av==="🙂")&&S.account&&S.account.photo?S.account.photo:p.av,p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">👤 Profil</button></div>';
 if(p.bu)h+='<div class="card row sp"><span class="mut">Budget hebdo</span><b>'+p.bu+' €</b></div>';
 h+='<div class="row sp"><h1 class="logo">Mes listes</h1><button class="btn sec sm" onclick="S.view=\'arch\';ren()">🗂 Archive ('+S.arch.length+')</button></div>';
 if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">📝</div><p class="mut">Aucune liste pour le moment.<br>Crée ta première liste de courses !</p></div>';
 S.lists.forEach(function(l,i){var pr=prog(l);var pc=pr[1]?pr[0]/pr[1]*100:0;
 h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();askDel('+i+')">'+"🗑"+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
-h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
+h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
 function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av};S.profile=null;ren()}
 function newL(){S.tmp={name:"",date:"",store:"",custom:""};S.sheet="new";ren()}
 function editL(){var l=S.lists[S.cur],c=STORES.indexOf(l.store)<0?l.store||"":"";S.tmp={name:l.name,date:l.date||"",store:c?"":l.store||"",custom:c};S.sheet="edit";ren()}
@@ -650,7 +648,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.9";
+var APP_VERSION="3.0";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -1263,16 +1261,16 @@ function accountSave(){try{if(S.account)localStorage.setItem("tdc_account",JSON.
 function accountHtml(){
   var h='<div class="card"><b>👤 Compte</b>';
   if(S.account&&S.account.provider==="google"){
-    h+='<div class="memb"><div class="av">'+avh(S.account.photo||(S.profile&&S.profile.av)||"🙂",(S.profile&&S.profile.av)||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(S.account.name||"Compte Google")+'</b>'
+    h+='<div class="memb"><div class="av">'+avh(S.account.photo||(S.profile&&S.profile.av)||(S.tmp&&S.tmp.av)||"🙂",(S.profile&&S.profile.av)||(S.tmp&&S.tmp.av)||"🙂")+'</div><span style="flex:1;min-width:0"><b>'+esc(S.account.name||"Compte Google")+'</b>'
       +'<div class="mut">'+esc(S.account.email||"")+'</div>'
       +'<div class="mut">☁️ Sauvegarde en ligne activée</div></span></div>'
-      +(S.cloudMsg?'<div class="mut">'+esc(S.cloudMsg)+'</div>':"")
-      +'<button class="btn sec sm" style="margin-top:6px" onclick="googleLogout()">Se déconnecter</button>';
+      +'<div class="mut" id="gmsg">'+esc(S.cloudMsg||"")+'</div>'
+      +'<button class="btn sec" style="margin-top:10px" onclick="googleLogout()">Se déconnecter</button>';
   }else{
     h+='<div class="mut" style="margin:4px 0">Tu es en <b>invité anonyme</b> : tes listes restent sur cet appareil. Connecte-toi avec Google pour sauvegarder ton profil, tes listes et tes archives en ligne et les retrouver sur un autre appareil.</div>';
     if(googleConfigured()){
       h+='<div class="mut" id="gmsg" style="margin-top:6px">'+esc(S.cloudMsg||"")+'</div>'
-        +'<button class="btn sec" style="margin-top:8px" onclick="googleLogin()">Se connecter avec Google</button>';
+        +'<button class="btn" style="margin-top:10px" onclick="googleLogin()">Se connecter avec Google</button>';
     }else{
       h+='<div class="warn">⏳ <b>Connexion Google bientôt disponible.</b><br>Elle sera activée dès que la configuration Google sera branchée. En attendant, tout fonctionne en invité comme avant.</div>';
     }
@@ -2145,8 +2143,8 @@ function isModerator(){return !!(RT.uid&&ADMIN.config&&ADMIN.config.moderators&&
 function isBanned(){return !!(RT.uid&&!isFounder()&&ADMIN.config&&ADMIN.config.banned&&ADMIN.config.banned[RT.uid])}
 function canBroadcast(){return isFounder()||(isModerator()&&!isBanned())}
 function adminEntryHtml(){
-  if(isFounder())return '<button class="btn" style="margin-top:10px" onclick="openAdmin()">👑 Panel administratif</button>';
-  if(isModerator()&&!isBanned())return '<button class="btn" style="margin-top:10px" onclick="openAdmin()">🛡️ Panel modérateur</button>';
+  if(isFounder())return '<button class="btn" onclick="openAdmin()">👑 Panel administratif</button>';
+  if(isModerator()&&!isBanned())return '<button class="btn" onclick="openAdmin()">🛡️ Panel modérateur</button>';
   return "";
 }
 function openAdmin(){
