@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Notifications personnalisées : envoie ton message à tout le monde ou aux membres d'une liste, reçu sur l'écran quand l'appli est ouverte."
+  "notes": "Notifications à tout le monde réservées à la fondatrice ; tout le monde continue de les recevoir et peut notifier les membres d'une liste partagée."
 }

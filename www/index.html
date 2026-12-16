@@ -293,7 +293,7 @@ function has(l,n){return l.items.some(function(i){return i.n==n})}
 function list(){var l=S.lists[S.cur],q=S.q.toLowerCase().trim();var pr=prog(l);var bu=S.profile.bu;
 var h='<div class="top"><button class="back" onclick="goHome()">←</button><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div></div><button class="back" onclick="editL()" title="Modifier">✏️</button></div>';
 h+='<div class="card row sp"><div><div class="mut">Total estimé</div><b style="font-size:1.2rem">'+mo(tot(l))+'</b>'+(bu?'<div class="mut">Budget : '+bu+' €</div>':'')+'</div><div class="row"><button class="btn sec sm" onclick="S.sheet=\'share\';ren()">🔗 Partager</button><button class="btn sm" onclick="det(S.lists[S.cur])">📋 Détails</button></div></div>';
-if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false)+notifyHtml(l);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>'+notifyHtml(null);else h+='<div class="card"><b>🔔 Notifications</b><div class="mut" style="margin-top:4px">Cette liste est locale : partage-la avec un code ami pour notifier ses membres, ou envoie une notification à tout le monde depuis l\'accueil.</div></div>';
+if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false)+notifyHtml(l);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>'+notifyHtml(null);else h+='<div class="card"><b>🔔 Notifications</b><div class="mut" style="margin-top:4px">Cette liste est locale : partage-la avec un code ami pour notifier ses membres.'+(isFounder()?' Tu peux aussi envoyer une notification à tout le monde depuis l\'accueil.':'')+'</div></div>';
 h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="openTab(\'cat\')">Catalogue</button><button id="tabMy" class="chip '+(S.tab=="my"?"on":"")+'" onclick="openTab(\'my\')">Ma liste ('+pr[1]+')</button><button id="tabNote" class="chip '+(S.tab=="note"?"on":"")+'" onclick="openTab(\'note\')">📝 Note'+(noteOf(l)?' ●':'')+'</button></div>';
 if(S.tab=="note")return h+noteHtml(l);
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
@@ -628,7 +628,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.4";
+var APP_VERSION="2.5";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -1452,9 +1452,10 @@ function cloudRestore(){
 }
 var PHOTO_TRIED=false;
 function refreshAccountPhoto(){
-  /* Session Google déjà ouverte sans photo (anciennes versions) :
-     on la récupère via accounts:lookup, sans reconnexion. */
-  if(PHOTO_TRIED||!S.account||S.account.provider!=="google"||S.account.photo)return;
+  /* Session Google déjà ouverte sans photo/email (anciennes
+     versions) : on les récupère via accounts:lookup, sans
+     reconnexion. L'email sert aussi à reconnaître la fondatrice. */
+  if(PHOTO_TRIED||!S.account||S.account.provider!=="google"||(S.account.photo&&S.account.email))return;
   PHOTO_TRIED=true;
   rtInit().then(function(){
     return rtFetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(FIREBASE_CONFIG.apiKey),
@@ -1465,20 +1466,28 @@ function refreshAccountPhoto(){
     var photo=u.photoUrl||"";
     if(!photo&&(u.providerUserInfo||[]).length)
       photo=(u.providerUserInfo.filter(function(x){return x.photoUrl})[0]||{}).photoUrl||"";
-    if(photo){S.account.photo=photo;accountSave();ren();
+    var changed=false;
+    if(photo&&S.account.photo!==photo){S.account.photo=photo;changed=true}
+    if(u.email&&S.account.email!==u.email){S.account.email=u.email;changed=true}
+    if(u.displayName&&!S.account.name){S.account.name=u.displayName;changed=true}
+    if(changed){accountSave();ren();
       S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});}
   }).catch(function(){});
 }
 
 /* ============================================================
-   NOTIFICATIONS PERSONNALISÉES (v2.4, appli ouverte)
+   NOTIFICATIONS PERSONNALISÉES (v2.5, appli ouverte)
    - Globales : document broadcast/global, file `queue` (10 max),
-     lu par polling par toutes les applis ouvertes.
+     lu par polling par toutes les applis ouvertes. Envoi réservé
+     à la fondatrice connectée avec son compte Google ; réception
+     ouverte à tout le monde. Les règles Firestore v2.5 appliquent
+     la même restriction côté serveur.
    - Par liste : champ `notify` (file, 10 max) dans
      sharedLists/<code>, lu par le polling existant.
    Chaque notification a un id unique ; les ids vus sont
    persistés localement (tdc_notify_seen) : pas de doublon, pas
-   de renotification au rechargement, pas d'auto-notification.
+   de renotification au rechargement. L'expéditeur reçoit aussi
+   sa propre notification, une seule fois, comme tout le monde.
    Première lecture d'un canal : ligne de base silencieuse
    (on ne notifie pas l'historique). Ensuite, une nouveauté
    arrivée pendant que l'appli était fermée s'affiche en
@@ -1544,12 +1553,25 @@ function notifyReceive(channel,queue,listName){
   var fresh=q.filter(function(n){return seen.indexOf(n.id)<0});
   if(q.length)notifyMarkSeen(channel,q.map(function(n){return n.id}));
   else if(baseline){NOTIFY.seen[channel]=[];notifySaveSeen()}
-  if(baseline||!fresh.length)return;
-  var mine=fresh.filter(function(n){return !(RT.uid&&n.by===RT.uid)});
-  if(!mine.length||!notifyOn())return;
-  var last=mine[mine.length-1];
+  if(baseline||!fresh.length||!notifyOn())return;
+  /* Pas d'exclusion de l'expéditeur : la fondatrice (et tout
+     expéditeur d'une liste) reçoit aussi sa notification. Les
+     ids vus, marqués ci-dessus, garantissent une seule fois. */
+  var last=fresh[fresh.length-1];
   notifyBanner(last,listName);
   notifySystem(last,listName);
+}
+function notifySelf(channel,n,listName){
+  /* Réception immédiate chez l'expéditeur après un envoi réussi,
+     sans attendre le polling. Si le polling l'a déjà livrée,
+     l'id vu empêche tout doublon. */
+  notifyLoad();
+  var seen=NOTIFY.seen[channel]||[];
+  if(seen.indexOf(n.id)>=0)return;
+  notifyMarkSeen(channel,[n.id]);
+  if(!notifyOn())return;
+  notifyBanner(n,listName);
+  notifySystem(n,listName);
 }
 function notifyRemote(l,d){if(l&&l.rtId)notifyReceive("list:"+l.rtId,d?d.notify:null,l.name)}
 function notifyPermAsk(){
@@ -1591,10 +1613,26 @@ function notifyToggle(){
   }else S.notifyMsg="Notifications coupées : tu ne recevras plus ni bandeau ni notification système.";
   ren();
 }
+var FOUNDER_EMAIL="nikieladev@gmail.com";
+function isFounder(){
+  return !!(S.account&&S.account.provider==="google"&&S.account.email&&
+    String(S.account.email).trim().toLowerCase()===FOUNDER_EMAIL);
+}
+function notifyReceiveHtml(){
+  /* Non-fondatrice sur l'accueil : pas de carte d'envoi global,
+     mais la réception et son réglage restent disponibles. */
+  return '<div class="card"><b>🔔 Notifications</b>'
+    +'<div class="toggleRow" style="margin-top:12px"><span>Recevoir les notifications</span>'
+    +'<button class="btn sec sm" onclick="notifyToggle()">'+(notifyOn()?"✅ Activées":"🔕 Coupées")+'</button></div>'
+    +(S.notifyMsg?'<div class="mut" style="margin-top:8px" id="notifym">'+esc(S.notifyMsg)+'</div>':"")
+    +'</div>';
+}
 function notifyHtml(l){
-  var scope=l?S.notifyScope:"all";
+  var founder=isFounder();
+  if(!l&&!founder)return notifyReceiveHtml();
+  var scope=(l&&(!founder||S.notifyScope==="list"))?"list":"all";
   var h='<div class="card"><b>🔔 Envoyer une notification</b>';
-  if(l)h+='<div class="chips" style="margin-top:10px">'
+  if(l&&founder)h+='<div class="chips" style="margin-top:10px">'
     +'<button class="chip '+(scope==="all"?"on":"")+'" onclick="S.notifyScope=\'all\';ren()">🌍 À tout le monde</button>'
     +'<button class="chip '+(scope==="list"?"on":"")+'" onclick="S.notifyScope=\'list\';ren()">👥 Membres de cette liste</button></div>';
   h+='<div class="mut" style="margin:4px 0">'+(scope==="list"
@@ -1614,7 +1652,13 @@ function sendNotify(inList){
   var inp=document.getElementById("notifyTxt");
   var text=((inp&&inp.value)||"").trim();
   var l=inList?S.lists[S.cur]:null;
-  var scope=(l&&S.notifyScope==="list")?"list":"all";
+  var scope=(l&&(!isFounder()||S.notifyScope==="list"))?"list":"all";
+  if(scope==="all"&&!isFounder()){
+    S.notifyMsg="🚫 L'envoi de notifications à tout le monde est réservé à la fondatrice de ToDoCourse, connectée avec son compte Google. Tu peux toujours recevoir les notifications et notifier les membres d'une liste partagée.";
+    if(document.getElementById("notifym"))notifySay(S.notifyMsg);
+    else{S.noticeTitle="🔔 Notification réservée";S.notice=S.notifyMsg;S.sheet="notice";ren()}
+    return;
+  }
   if(!text){notifySay("Écris d'abord ton message.");if(inp)inp.focus();return}
   if(!rtConfigured()){notifySay("⏳ Partage temps réel en attente de configuration Firebase.");return}
   notifyPermAsk();
@@ -1627,7 +1671,7 @@ function sendNotify(inList){
       var q=normNotifyQueue(l.rtNotify);q.push(n);q=q.slice(-10);
       return rtPatchDoc(l.rtId,{notify:q,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
         ["notify","updatedBy","updatedByPseudo","updatedAt"]).then(function(){
-        l.rtNotify=q;notifyMarkSeen("list:"+l.rtId,[n.id]);
+        l.rtNotify=q;notifySelf("list:"+l.rtId,n,l.name);
         return "✅ Notification envoyée aux membres de « "+l.name+" ».";
       });
     }
@@ -1639,7 +1683,7 @@ function sendNotify(inList){
         {fields:{queue:rtEnc(q),updatedBy:rtEnc(RT.uid||""),updatedAt:rtEnc(new Date())}},
         "updateMask.fieldPaths=queue&updateMask.fieldPaths=updatedBy&updateMask.fieldPaths=updatedAt")
       .then(function(){
-        NOTIFY.bcastQueue=q;notifyMarkSeen("broadcast",[n.id]);
+        NOTIFY.bcastQueue=q;notifySelf("broadcast",n,"");
         return "✅ Notification envoyée à tout le monde !";
       });
     });
@@ -1647,9 +1691,13 @@ function sendNotify(inList){
     var i2=document.getElementById("notifyTxt");if(i2)i2.value="";
     notifySay(msg);
   }).catch(function(e){
-    if(e&&(e.status===403||e.status===404))
-      notifySay("⚠️ Envoi global pas encore activé : les règles Firestore de diffusion doivent d'abord être publiées dans la console Firebase (voir les règles v2.4). L'envoi aux membres d'une liste, lui, fonctionne déjà.");
-    else if(e&&e.code==="no-list")notifySay("⚠️ Cette liste n'est pas partagée : choisis « À tout le monde » ou partage d'abord la liste.");
+    if(scope==="all"&&e&&(e.status===403||e.status===404))
+      notifySay(isFounder()
+        ?"⚠️ Envoi global refusé par Firebase : publie les règles Firestore v2.5 dans la console Firebase, puis réessaie. L'envoi aux membres d'une liste, lui, fonctionne déjà."
+        :"🚫 L'envoi de notifications à tout le monde est réservé à la fondatrice de ToDoCourse, connectée avec son compte Google.");
+    else if(e&&e.code==="no-list")notifySay(isFounder()
+      ?"⚠️ Cette liste n'est pas partagée : choisis « À tout le monde » ou partage d'abord la liste."
+      :"⚠️ Cette liste n'est pas partagée : partage-la d'abord avec un code ami pour notifier ses membres.");
     else notifySay("⚠️ Envoi impossible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). Réessaie avec une connexion internet.");
   });
 }
