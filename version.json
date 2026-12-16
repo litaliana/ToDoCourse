@@ -1,5 +1,5 @@
 {
-  "version": "3.2.0",
+  "version": "3.3.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Panel plus joli : la section Push appli fermée (OneSignal) est repliée en une petite ligne discrète « activé / non activé », avec un bouton Gérer pour déplier le champ de la clé seulement quand on en a besoin."
+  "notes": "Nouveau logo officiel ToDoCourse : le chariot violet avec la liste cochée devient l'icône de l'application et le logo affiché partout, sur Android comme sur iPhone."
 }
