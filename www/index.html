@@ -100,7 +100,7 @@ input,textarea,select{max-width:100%}
   .memb{gap:8px}
   .kick,.readmit{padding:6px 8px}
 }
-</style></head><body><div id="notifyBanner" class="notifyBanner" role="alert"></div><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+</style></head><body><div id="notifyBanner" class="notifyBanner" role="alert"></div><div id="updateBanner" class="notifyBanner" role="alert" style="z-index:31"></div><div id="app"></div><button class="up" id="up" aria-label="Remonter en haut" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 /* ============================================================
    CONFIGURATION FIREBASE — À REMPLIR PAR NIKIE
@@ -642,21 +642,74 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.6";
+var APP_VERSION="2.7";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
+/* Notification automatique de nouvelle mise à jour (v2.7) :
+   vérification au démarrage, toutes les 45 min appli ouverte et
+   au retour au premier plan (throttlée, pas de spam réseau).
+   Une seule notification système par version (dernière version
+   notifiée persistée), respect du réglage « Recevoir les
+   notifications », bandeau discret fermable sans vol de focus :
+   si une saisie est en cours, le bandeau attend la fin. */
+var UPD={lastCheck:0,timer:null,dismissed:"",pending:false};
+function updNotified(){try{return localStorage.getItem("tdc_update_notified")||""}catch(e){return ""}}
+function updMarkNotified(v){try{localStorage.setItem("tdc_update_notified",String(v))}catch(e){}}
+function updateDismiss(){var b=document.getElementById("updateBanner");if(b)b.classList.remove("show");
+  if(S.update)UPD.dismissed=S.update.version;UPD.pending=false}
+function updateAction(){if(!S.update)return;
+  if(isNative()){if(S.update.apkUrl)window.open(S.update.apkUrl,"_blank")}
+  else location.reload()}
+function updateBannerShow(){
+  if(!S.update||UPD.dismissed===S.update.version)return;
+  if(typeof typingField==="function"&&typingField()){UPD.pending=true;return}
+  var b=document.getElementById("updateBanner");if(!b)return;
+  b.innerHTML='<button class="x" onclick="updateDismiss()" aria-label="Fermer">✕</button>'
+    +'<b>🆕 Nouvelle version '+esc(S.update.version)+' disponible</b>'
+    +(S.update.notes?'<div class="mut" style="margin-top:6px;overflow-wrap:anywhere">'+esc(S.update.notes)+'</div>':"")
+    +'<button class="btn" style="margin-top:10px" onclick="updateAction()">'
+    +(isNative()?"⬇️ Télécharger la mise à jour":"↻ Recharger la page")+'</button>';
+  b.classList.add("show");
+}
+document.addEventListener("focusout",function(){setTimeout(function(){
+  if(UPD.pending&&!(typeof typingField==="function"&&typingField())){UPD.pending=false;updateBannerShow()}},120)});
+function updateNotify(manual){
+  if(!S.update)return;
+  var v=S.update.version;
+  if(typeof notifyOn==="function"&&!notifyOn())return;
+  if(updNotified()!==v){
+    updMarkNotified(v);
+    if(typeof notifySystemRaw==="function")
+      notifySystemRaw("🆕 ToDoCourse "+v+" disponible",
+        S.update.notes||"Une nouvelle version de ToDoCourse est disponible.","upd-"+v);
+  }
+  if(manual)UPD.dismissed="";
+  updateBannerShow();
+}
 function checkUpdate(manual){
+  var now=Date.now();
+  if(!manual&&UPD.lastCheck&&now-UPD.lastCheck<30*60*1000)return;
+  UPD.lastCheck=now;
   if(manual){S.updMsg="Vérification…";ren()}
-  fetch(UPDATE_URL+"?t="+Date.now(),{cache:"no-store"}).then(function(r){
+  fetch(UPDATE_URL+"?t="+now,{cache:"no-store"}).then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
   }).then(function(d){
     if(d&&d.version&&verCmp(d.version,APP_VERSION)>0){
       S.update={version:String(d.version),apkUrl:String(d.apkUrl||""),notes:String(d.notes||"")};
       S.updMsg="";
+      updateNotify(manual);
     }else{S.update=null;if(manual)S.updMsg="✅ Tu as la dernière version ("+APP_VERSION+")."}
     renRemote();
   }).catch(function(){if(manual){S.updMsg="⚠️ Vérification impossible pour le moment. Réessaie plus tard.";ren()}});
+}
+function updateWatchStart(){
+  if(UPD.timer)return;
+  setTimeout(function(){checkUpdate(false)},2500);
+  UPD.timer=setInterval(function(){
+    if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible")return;
+    checkUpdate(false);
+  },45*60*1000);
 }
 function updateHtml(){
   var h="";
@@ -1545,13 +1598,12 @@ function notifyBanner(n,listName){
   NOTIFY.bannerTimer=setTimeout(notifyDismiss,20000);
 }
 function notifyDismiss(){var b=document.getElementById("notifyBanner");if(b)b.classList.remove("show")}
-function notifySystem(n,listName){
-  var title="🔔 "+n.byPseudo+(listName?(" · "+listName):" · ToDoCourse");
+function notifySystemRaw(title,body,tag){
   try{
     if(isNative()&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications){
       var LN=Capacitor.Plugins.LocalNotifications;
-      var nid=0;for(var i=0;i<n.id.length;i++)nid=(nid*31+n.id.charCodeAt(i))%2000000000;
-      var sched=function(){LN.schedule({notifications:[{id:nid||1,title:title,body:n.text,
+      var nid=0;for(var i=0;i<tag.length;i++)nid=(nid*31+tag.charCodeAt(i))%2000000000;
+      var sched=function(){LN.schedule({notifications:[{id:nid||1,title:title,body:body,
         channelId:"todocourse",schedule:{at:new Date(Date.now()+300)}}]}).catch(function(){})};
       if(LN.checkPermissions)LN.checkPermissions().then(function(r){
         if(r&&(r.display==="granted"))sched()}).catch(function(){});
@@ -1561,8 +1613,11 @@ function notifySystem(n,listName){
   }catch(e){}
   try{
     if(typeof Notification!=="undefined"&&Notification.permission==="granted")
-      new Notification(title,{body:n.text,tag:"tdc-"+n.id});
+      new Notification(title,{body:body,tag:"tdc-"+tag});
   }catch(e){}
+}
+function notifySystem(n,listName){
+  notifySystemRaw("🔔 "+n.byPseudo+(listName?(" · "+listName):" · ToDoCourse"),n.text,n.id);
 }
 function notifyReceive(channel,queue,listName){
   notifyLoad();
@@ -1961,11 +2016,11 @@ function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
   try{navigator.clipboard.writeText(l.rtId).then(done).catch(function(){rtSay("Ton code ami : "+l.rtId)})}
   catch(e){rtSay("Ton code ami : "+l.rtId)}}
 window.addEventListener("online",function(){rtBoot();rtPollAllSoon()});
-window.addEventListener("focus",function(){rtPollAllSoon();notifyBcastPoll();adminLoadConfig(false)});
+window.addEventListener("focus",function(){rtPollAllSoon();notifyBcastPoll();adminLoadConfig(false);checkUpdate(false)});
 window.addEventListener("pageshow",function(){rtPollAllSoon()});
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){rtPollAllSoon();notifyBcastPoll()}});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){rtPollAllSoon();notifyBcastPoll();checkUpdate(false)}});
 window.addEventListener("pagehide",function(){var l=S.lists[S.cur];if(l)noteLockRelease(l)});
 window.addEventListener("scroll",function(){var b=document.getElementById("up");if(b)b.classList.toggle("show",window.scrollY>300)});
 try{rtAuthLoad()}catch(e){}
-ren();rtBoot();refreshAccountPhoto();
+ren();rtBoot();refreshAccountPhoto();updateWatchStart();
 </script></body></html>
