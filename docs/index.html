@@ -650,7 +650,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.8";
+var APP_VERSION="2.9";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -1574,19 +1574,42 @@ function refreshAccountPhoto(){
    bandeau à la réouverture. Limite honnête : sans push serveur,
    rien n'arrive appli complètement fermée.
    ============================================================ */
-var NOTIFY={seen:null,enabled:null,bcastTimer:null,bcastBusy:false,bcastQueue:null,chanReady:false};
+var NOTIFY={seen:null,enabled:null,showPseudo:null,bcastTimer:null,bcastBusy:false,bcastQueue:null,chanReady:false};
 function notifyLoad(){
   if(NOTIFY.seen)return;
   try{NOTIFY.seen=JSON.parse(localStorage.getItem("tdc_notify_seen")||"{}")}catch(e){NOTIFY.seen={}}
   try{NOTIFY.enabled=localStorage.getItem("tdc_notify_on")!=="0"}catch(e){NOTIFY.enabled=true}
+  try{NOTIFY.showPseudo=localStorage.getItem("tdc_notify_show_pseudo")!=="0"}catch(e){NOTIFY.showPseudo=true}
 }
 function notifySaveSeen(){try{localStorage.setItem("tdc_notify_seen",JSON.stringify(NOTIFY.seen))}catch(e){}}
 function notifyOn(){notifyLoad();return NOTIFY.enabled!==false}
+/* Choix avec/sans pseudo : uniquement pour l'envoi global du
+   panel administratif/modérateur. Dans les groupes, le pseudo
+   reste toujours affiché. Préférence mémorisée sur l'appareil,
+   activée par défaut (comportement historique). */
+function notifyShowPseudo(){notifyLoad();return NOTIFY.showPseudo!==false}
+function notifyPseudoToggle(){
+  notifyLoad();NOTIFY.showPseudo=!notifyShowPseudo();
+  try{localStorage.setItem("tdc_notify_show_pseudo",NOTIFY.showPseudo?"1":"0")}catch(e){}
+  ren();
+}
+function notifyPseudoHtml(){
+  var on=notifyShowPseudo();
+  return '<div class="toggleRow" style="margin:10px 0"><span>Afficher mon pseudo'
+    +'<div class="mut" style="font-size:.85rem">'+(on?"Les destinataires verront ton pseudo.":"Envoi sans pseudo : ils verront « 📢 ToDoCourse ».")+'</div></span>'
+    +'<button class="btn sec sm" onclick="notifyPseudoToggle()">'+(on?"✅ Avec pseudo":"🙈 Sans pseudo")+'</button></div>';
+}
+function notifyTitle(n,listName){
+  if(n&&n.showPseudo===false)return listName?("🔔 "+listName):"📢 ToDoCourse";
+  return "🔔 "+((n&&n.byPseudo)||"Quelqu'un")+(listName?(" · "+listName):" · ToDoCourse");
+}
 function normNotifyQueue(q){
   if(!Array.isArray(q))return[];
   return q.filter(function(n){return n&&typeof n==="object"&&n.id&&n.text}).map(function(n){
+    var show=n.showPseudo!==false;
     return{id:String(n.id),text:String(n.text).slice(0,300),by:String(n.by||""),
-      byPseudo:String(n.byPseudo||"Quelqu'un"),at:n.at?String(n.at):""}}).slice(-10);
+      showPseudo:show,byPseudo:show?String(n.byPseudo||"Quelqu'un"):"",
+      at:n.at?String(n.at):""}}).slice(-10);
 }
 function notifyMarkSeen(channel,ids){
   notifyLoad();
@@ -1599,7 +1622,7 @@ function notifyBanner(n,listName){
   var when=n.at?new Date(n.at):null;
   var hh=(when&&!isNaN(when.getTime()))?(" · "+when.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})):"";
   b.innerHTML='<button class="x" onclick="notifyDismiss()" aria-label="Fermer">✕</button>'
-    +'<b>🔔 '+esc(n.byPseudo)+'</b> <span class="mut">'+esc(listName?("· "+listName):"· À tout le monde")+hh+'</span>'
+    +'<b>'+esc(n.showPseudo===false?"📢 ToDoCourse":("🔔 "+(n.byPseudo||"Quelqu'un")))+'</b> <span class="mut">'+esc(listName?("· "+listName):"· À tout le monde")+hh+'</span>'
     +'<div style="margin-top:6px;overflow-wrap:anywhere">'+esc(n.text)+'</div>';
   b.classList.add("show");
   clearTimeout(NOTIFY.bannerTimer);
@@ -1625,7 +1648,7 @@ function notifySystemRaw(title,body,tag){
   }catch(e){}
 }
 function notifySystem(n,listName){
-  notifySystemRaw("🔔 "+n.byPseudo+(listName?(" · "+listName):" · ToDoCourse"),n.text,n.id);
+  notifySystemRaw(notifyTitle(n,listName),n.text,n.id);
 }
 function notifyReceive(channel,queue,listName){
   notifyLoad();
@@ -1734,6 +1757,7 @@ function notifyGlobalHtml(){
   return '<div class="card"><b>🔔 Envoyer une notification à tout le monde</b>'
     +'<div class="mut" style="margin:4px 0">Toutes les personnes qui ont l\'appli ToDoCourse recevront ton message sur leur écran, toi comprise, même appli fermée et écran verrouillé si ta clé OneSignal ci-dessous est enregistrée.</div>'
     +'<textarea id="notifyTxt" class="notifyTxt" maxlength="300" placeholder="Écris ton message à tout le monde…"></textarea>'
+    +notifyPseudoHtml()
     +'<button class="btn" onclick="sendNotify(\'all\')">🔔 Envoyer à tout le monde</button>'
     +osKeyHtml()
     +notifyToggleHtml()+'</div>';
@@ -1758,8 +1782,13 @@ function sendNotify(scope){
   notifyPermAsk();
   notifySay("Envoi de la notification…");
   rtInit().then(function(){
+    /* Groupe : pseudo toujours affiché. Global : selon le choix
+       du panel ; sans pseudo, aucun pseudo n'est écrit dans les
+       données destinées aux receveurs (uid interne conservé). */
+    var showPseudo=(scope==="all")?notifyShowPseudo():true;
     var n={id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),
-      text:text.slice(0,300),by:RT.uid||"",byPseudo:myPseudo(),at:new Date().toISOString()};
+      text:text.slice(0,300),by:RT.uid||"",showPseudo:showPseudo,
+      byPseudo:showPseudo?myPseudo():"",at:new Date().toISOString()};
     if(scope==="list"){
       if(!l||!l.rtId)throw rtErr("no-list",0);
       var q=normNotifyQueue(l.rtNotify);q.push(n);q=q.slice(-10);
@@ -1869,25 +1898,43 @@ function osKeyHtml(){
 function osTags(){
   var t={};S.lists.forEach(function(l){if(l.rtId)t["group_"+l.rtId]="1"});return t;
 }
+function osSub(sdk){
+  /* Plugin Cordova 5.7 : User.pushSubscription (minuscule).
+     SDK web : User.PushSubscription. Les deux sont acceptés ;
+     avant la v2.9, seule la majuscule était visée en natif,
+     donc optIn/optOut n'étaient jamais appelés sur Android. */
+  return (sdk&&sdk.User&&(sdk.User.pushSubscription||sdk.User.PushSubscription))||null;
+}
+function osApplyOptIn(sdk){
+  var sub=osSub(sdk);if(!sub)return;
+  try{
+    if(!notifyOn()){if(sub.optOut)sub.optOut();return}
+    var optIn=function(){try{if(sub.optIn)sub.optIn()}catch(e){}};
+    /* Au démarrage, n'inscrire l'appareil que si la permission
+       système est déjà accordée ; la demande de permission se
+       fait sur geste explicite (osPermAsk), pas en boucle. */
+    if(sdk.Notifications&&sdk.Notifications.getPermissionAsync)
+      sdk.Notifications.getPermissionAsync().then(function(granted){if(granted)optIn()}).catch(function(){});
+    else if(sdk.Notifications&&typeof sdk.Notifications.permission==="boolean"){
+      if(sdk.Notifications.permission)optIn();
+    }else if(sdk.Notifications&&sdk.Notifications.hasPermission){
+      if(sdk.Notifications.hasPermission())optIn();
+    }
+  }catch(e){}
+}
 function osLoginTags(){
   try{
     if(isNative()&&window.OneSignal&&OS.init){
       if(RT.uid&&OneSignal.login)OneSignal.login(RT.uid);
       if(OneSignal.User&&OneSignal.User.addTags)OneSignal.User.addTags(osTags());
-      if(OneSignal.User&&OneSignal.User.PushSubscription){
-        if(notifyOn()&&OneSignal.User.PushSubscription.optIn)OneSignal.User.PushSubscription.optIn();
-        if(!notifyOn()&&OneSignal.User.PushSubscription.optOut)OneSignal.User.PushSubscription.optOut();
-      }
+      osApplyOptIn(OneSignal);
     }else if(OS.web&&window.OneSignalDeferred){
-      var uid=RT.uid,tags=osTags(),on=notifyOn();
+      var uid=RT.uid,tags=osTags();
       OneSignalDeferred.push(async function(OSw){
         try{
           if(uid&&OSw.login)await OSw.login(uid);
           if(OSw.User&&OSw.User.addTags)OSw.User.addTags(tags);
-          if(OSw.User&&OSw.User.PushSubscription){
-            if(on&&OSw.User.PushSubscription.optIn)OSw.User.PushSubscription.optIn();
-            if(!on&&OSw.User.PushSubscription.optOut)OSw.User.PushSubscription.optOut();
-          }
+          osApplyOptIn(OSw);
         }catch(e){}
       });
     }
@@ -1905,7 +1952,9 @@ function osForeground(data){
   if(seen.indexOf(data.tdc_id)>=0)return;
   notifyMarkSeen(channel,[data.tdc_id]);
   if(!notifyOn())return;
-  notifyBanner({id:data.tdc_id,text:data.text||"",byPseudo:data.byPseudo||"ToDoCourse",
+  var show=data.showPseudo!==false;
+  notifyBanner({id:data.tdc_id,text:data.text||"",showPseudo:show,
+    byPseudo:show?(data.byPseudo||"ToDoCourse"):"",
     at:data.at||new Date().toISOString()},data.listName||"");
 }
 function osInit(){
@@ -1918,7 +1967,8 @@ function osInit(){
       if(OneSignal.Notifications&&OneSignal.Notifications.addEventListener){
         OneSignal.Notifications.addEventListener("foregroundWillDisplay",function(ev){
           try{
-            var d=(ev&&ev.notification&&ev.notification.additionalData)||{};
+            var notif=(ev&&ev.getNotification)?ev.getNotification():(ev&&ev.notification);
+            var d=(notif&&notif.additionalData)||{};
             if(ev.preventDefault)ev.preventDefault(true);
             osForeground(d);
           }catch(e){}
@@ -1969,14 +2019,52 @@ function osInit(){
 }
 function osPermAsk(){
   try{
-    if(isNative()&&window.OneSignal&&OneSignal.Notifications&&OneSignal.Notifications.requestPermission)
-      OneSignal.Notifications.requestPermission(true);
-    else if(OS.web&&window.OneSignalDeferred)
-      OneSignalDeferred.push(function(OSw){
-        if(OSw.Notifications&&OSw.Notifications.requestPermission)OSw.Notifications.requestPermission();
+    if(isNative()&&window.OneSignal&&OneSignal.Notifications&&OneSignal.Notifications.requestPermission){
+      var p=OneSignal.Notifications.requestPermission(true);
+      if(p&&p.then)p.then(function(granted){
+        var sub=osSub(OneSignal);
+        if(granted&&notifyOn()&&sub&&sub.optIn)sub.optIn();
+        osLoginTags();
+      }).catch(function(){osLoginTags()});
+      return;
+    }
+    if(OS.web&&window.OneSignalDeferred){
+      OneSignalDeferred.push(async function(OSw){
+        try{
+          var granted=true;
+          if(OSw.Notifications&&OSw.Notifications.requestPermission)
+            granted=await OSw.Notifications.requestPermission();
+          var sub=osSub(OSw);
+          if(granted!==false&&notifyOn()&&sub&&sub.optIn)sub.optIn();
+        }catch(e){}
+        osLoginTags();
       });
+      return;
+    }
   }catch(e){}
   osLoginTags();
+}
+function osErrorDetail(d){
+  /* Extrait le vrai message OneSignal (errors: tableau, objet
+     par canal, ou message/error), sans jamais exposer la clé. */
+  try{
+    var out=[];
+    var push=function(v){
+      if(!v)return;
+      if(typeof v==="string"){if(v.trim())out.push(v.trim());return}
+      if(Array.isArray(v)){v.forEach(push);return}
+      if(typeof v==="object"){
+        ["message","error","description","title"].forEach(function(k){if(typeof v[k]==="string")push(v[k])});
+        Object.keys(v).forEach(function(k){
+          if(["message","error","description","title"].indexOf(k)<0&&
+             (Array.isArray(v[k])||typeof v[k]==="object"))push(v[k]);
+        });
+      }
+    };
+    if(d){push(d.errors);push(d.error);push(d.message)}
+    var txt=out.filter(function(v,i){return out.indexOf(v)===i}).join(" · ");
+    return txt?txt.slice(0,240):"";
+  }catch(e){return""}
 }
 function osSendPush(scope,n,l){
   /* Envoi push fermée via l'API OneSignal, avec la clé saisie
@@ -1986,24 +2074,49 @@ function osSendPush(scope,n,l){
     ?" (Push appli fermée non envoyé : enregistre ta clé OneSignal dans le panel.)"
     :" (Appli ouverte uniquement : pas de clé OneSignal sur cet appareil.)");
   var channel=(scope==="list"&&l&&l.rtId)?("list:"+l.rtId):"broadcast";
+  var heading=notifyTitle(n,(scope==="list"&&l)?l.name:"");
   var body={app_id:OS_APP_ID,target_channel:"push",
-    headings:{en:"🔔 "+n.byPseudo+(scope==="list"&&l?(" · "+l.name):" · ToDoCourse"),
-              fr:"🔔 "+n.byPseudo+(scope==="list"&&l?(" · "+l.name):" · ToDoCourse")},
+    headings:{en:heading,fr:heading},
     contents:{en:n.text,fr:n.text},
-    data:{tdc_id:n.id,channel:channel,text:n.text,byPseudo:n.byPseudo,
+    data:{tdc_id:n.id,channel:channel,text:n.text,
+          showPseudo:n.showPseudo!==false,
+          byPseudo:(n.showPseudo===false?"":(n.byPseudo||"")),
           listName:(scope==="list"&&l)?l.name:"",at:n.at}};
   if(scope==="list"&&l&&l.rtId)
     body.filters=[{field:"tag",key:"group_"+l.rtId,relation:"=",value:"1"}];
-  else body.included_segments=["Total Subscriptions"];
+  else body.included_segments=["Subscribed Users"];
   return fetch("https://api.onesignal.com/notifications?c=push",{
     method:"POST",
     headers:{"Content-Type":"application/json","Authorization":"Key "+key},
     body:JSON.stringify(body)
   }).then(function(r){
     return r.json().catch(function(){return{}}).then(function(d){
-      if(r.ok&&d&&(d.id||d.recipients!==undefined))
-        return " 📲 Push appli fermée envoyé aussi.";
-      return " ⚠️ Push OneSignal refusé (HTTP "+r.status+") : vérifie ta clé API et la plateforme Android dans OneSignal.";
+      d=d||{};
+      var detail=osErrorDetail(d);
+      /* HTTP 200 + id non vide = accepté. HTTP 200 + id vide =
+         requête valide mais aucun abonné valide dans la cible
+         (doc OneSignal) : ce n'est ni la clé ni la plateforme. */
+      if(r.ok&&d.id)
+        return " 📲 Push appli fermée envoyé aussi."
+          +(typeof d.recipients==="number"?(" ("+d.recipients+" appareil(s) visé(s))"):"");
+      if(r.ok&&(!d.id||d.recipients===0))
+        return " 📲 Push appli fermée non envoyé : aucun appareil abonné OneSignal pour le moment."
+          +" Ouvre l'appli en v2.8 ou plus récente sur chaque téléphone, autorise les notifications"
+          +" (Profil → Notifications), attends quelques secondes, puis réessaie."
+          +(detail?(" (OneSignal : "+detail+")"):"");
+      if(r.status===401||r.status===403)
+        return " ⚠️ Push OneSignal refusé : clé API invalide ou non autorisée."
+          +" Recopie la clé API REST depuis OneSignal → Settings → API keys & IDs, puis enregistre-la dans le panel."
+          +(detail?(" (OneSignal : "+detail+")"):"");
+      if(r.status===400||r.status===404)
+        return " ⚠️ Push OneSignal refusé : configuration OneSignal à vérifier"
+          +" (plateforme Android FCM, application ou segment)."
+          +(detail?(" (OneSignal : "+detail+")"):(" (HTTP "+r.status+")"));
+      if(r.status===429)
+        return " ⚠️ Push OneSignal temporairement limité (trop d'envois) : réessaie dans quelques minutes."
+          +(detail?(" (OneSignal : "+detail+")"):"");
+      return " ⚠️ Push OneSignal refusé (HTTP "+r.status+")"
+        +(detail?(" : "+detail):" : vérifie ta clé API et la plateforme Android dans OneSignal")+".";
     });
   }).catch(function(){
     return " ⚠️ Push OneSignal injoignable pour le moment ; la notification appli ouverte, elle, est partie.";
@@ -2094,6 +2207,7 @@ function appUserPublish(force){osLoginTags();
   ADMIN.pubAt=Date.now();
   rtInit().then(function(){
     if(!RT.uid)return;
+    osLoginTags();
     var data={pseudo:myPseudo(),avatar:myAvatar(),
       email:(S.account&&S.account.email)||"",
       provider:(S.account&&S.account.provider)||"guest",

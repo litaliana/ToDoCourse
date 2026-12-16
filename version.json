@@ -1,5 +1,5 @@
 {
-  "version": "2.8.0",
+  "version": "2.9.0",
   "apkUrl": "https://github.com/litaliana/ToDoCourse/releases/latest/download/ToDoCourse.apk",
-  "notes": "Notifications push écran verrouillé même appli fermée (OneSignal), pour la fondatrice, les modérateurs et les groupes."
+  "notes": "Choix d'afficher ou non ton pseudo dans les notifications globales du panel administratif (groupes : pseudo toujours affiché), et correction de l'enregistrement OneSignal et des messages d'erreur push."
 }
