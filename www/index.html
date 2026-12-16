@@ -147,7 +147,7 @@ var RAW={"🍎 Fruits":"Pommes:2.5,Bananes:1.9,Oranges:2.2,Citrons:2.5,Fraises:3
 var CAT={};Object.keys(RAW).forEach(function(k){CAT[k]=RAW[k].split(",").map(function(x){var j=x.lastIndexOf(":");return[x.slice(0,j),parseFloat(x.slice(j+1))]})});
 var STORES=["Aldi","Lidl","Carrefour","Leclerc","Auchan","Intermarché","Monoprix"];
 var AV=["🦊","🐼","🦄","🐙","🐱","🐶","🦁","🐸","🌸","⚡","🚀","👾"];
-var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null,notifyMsg:"",notifyScope:"all"};
+var S={profile:null,lists:[],arch:[],view:"home",cur:null,q:"",sheet:null,tmp:{},open:{},tab:"cat",det:null,rtMsg:"",notice:"",kickAsk:"",update:null,updMsg:"",archMsg:"",account:null,cloudMsg:"",gone:{},noticeTitle:"",delIdx:null,notifyMsg:"",notifyScope:"list",adminMsg:"",adminUsers:null,adminAsk:""};
 try{var r=localStorage.getItem("tdc");if(r){var o=JSON.parse(r);S.profile=o.profile;S.lists=o.lists||[];S.arch=o.arch||[];S.gone=o.gone||{}}}catch(e){}
 try{S.account=JSON.parse(localStorage.getItem("tdc_account")||"null")}catch(e){}
 function logo(z){return '<svg width="'+z+'" height="'+z+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241447"/><stop offset="1" stop-color="#09070f"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".55"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient><linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="270" r="230" fill="url(#gl)"/><path d="M180 200V184A76 64 0 0 1 332 184V200" fill="none" stroke="#ede9fe" stroke-width="20" stroke-linecap="round"/><polygon points="171,226 341,226 364,380 148,380" fill="url(#bag)" stroke="url(#bag)" stroke-width="60" stroke-linejoin="round"/><line x1="160" y1="240" x2="352" y2="240" stroke="#fff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/><polyline points="204,318 242,356 312,280" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M398 128L405 150L427 157L405 164L398 186L391 164L369 157L391 150Z" fill="#f5f3ff"/></svg>'}
@@ -163,12 +163,26 @@ function qtyCtl(j,q){return '<span class="qty" onclick="event.stopPropagation()"
 function setQty(j,d){var l=S.lists[S.cur],it=l&&l.items[j];if(!it)return;it.q=Math.min(50,Math.max(1,qty(it)+d));save();rtPush(l);var y=window.scrollY;ren();window.scrollTo(0,y)}
 function setQtyName(n,d){var l=S.lists[S.cur];if(!l)return;l.items.forEach(function(it,j){if(it.n===n)setQty(j,d)})}
 function avh(a,fb){a=String(a||"");fb=String(fb||"🙂");var f=/^(data:image\/|https?:\/\/)/i.test(fb)?"🙂":fb;return /^(data:image\/|https?:\/\/)/i.test(a)?'<img src="'+esc(a)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\''+esc(f)+'\'))">':esc(a||fb)}
-function ren(){var ae=document.activeElement,keepNote=null,keepNotify=null;
+var REN_DEFER=false;
+function typingField(){var ae=document.activeElement;
+  return (ae&&ae.id&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&ae.type!=="file"&&ae.type!=="checkbox"&&ae.type!=="date")))?ae:null}
+/* Re-rendu déclenché par le distant (polling, synchro, config…) :
+   jamais pendant une saisie, sinon le clavier se ferme et il faut
+   recliquer. Il est différé jusqu'à la fin de la saisie (blur). */
+function renRemote(){if(typingField()){REN_DEFER=true;return}ren()}
+document.addEventListener("focusout",function(){setTimeout(function(){
+  if(REN_DEFER&&!typingField()){REN_DEFER=false;ren()}},80)});
+function ren(){var ae=document.activeElement,keepNote=null,keepField=null;
 if(ae&&ae.id==="noteTxt"&&typeof noteBusy==="function"&&noteBusy())keepNote={v:ae.value,a:ae.selectionStart,b:ae.selectionEnd,y:window.scrollY};
-var _nt=document.getElementById("notifyTxt");if(_nt&&_nt.value)keepNotify={v:_nt.value,f:ae===_nt,y:window.scrollY};
-var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
+/* Texte en cours préservé dans tous les champs (notification,
+   recherche, profil…) même vide, sans refocus forcé : un refocus
+   programmatique après remplacement du DOM ferme le clavier. */
+var _tf=(ae&&ae.id&&ae.id!=="noteTxt")?ae:document.getElementById("notifyTxt");
+if(_tf&&_tf.id&&(_tf.tagName==="TEXTAREA"||_tf.tagName==="INPUT"))
+  keepField={id:_tf.id,v:_tf.value,y:window.scrollY};
+var h=!S.profile?onb():S.view=="home"?home():S.view=="arch"?arch():S.view=="admin"?adminHtml():list();$("#app").innerHTML=h+'<div class="foot">By Nikie ❤️</div>'+(S.sheet?sheet():"");
 if(keepNote){var ne=document.getElementById("noteTxt");if(ne){ne.value=keepNote.v;try{ne.focus({preventScroll:true})}catch(e){ne.focus()}try{ne.setSelectionRange(keepNote.a,keepNote.b)}catch(e){}window.scrollTo(0,keepNote.y)}}
-if(keepNotify){var _nn=document.getElementById("notifyTxt");if(_nn){_nn.value=keepNotify.v;if(keepNotify.f){try{_nn.focus({preventScroll:true})}catch(e){}window.scrollTo(0,keepNotify.y)}}}
+if(keepField){var _nn=document.getElementById(keepField.id);if(_nn&&_nn.value!==keepField.v)_nn.value=keepField.v}
 if(typeof mountGoogleButton==="function")setTimeout(mountGoogleButton,0)}
 function prefillFromGoogle(){
   /* Pré-remplit pseudo/avatar depuis le compte Google sans écraser
@@ -201,7 +215,7 @@ function keep(){var p=$("#ps"),b=$("#bu");if(p)S.tmp.ps=p.value;if(b)S.tmp.bu=b.
 function pickAv(a){keep();S.tmp.av=a;ren()}
 function upl(inp){var f=inp.files[0];if(!f)return;keep();var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);S.tmp.av=c.toDataURL("image/jpeg",.8);ren()};im.src=rd.result};rd.readAsDataURL(f)}
 function startP(){keep();var p=(S.tmp.ps||"").trim();if(!p){$("#ps").style.borderColor="#f87171";return}
-S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot();setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
+S.profile={ps:p,bu:parseFloat(S.tmp.bu)||0,av:S.tmp.av||"🙂"};S.tmp={};save();ren();rtBoot();if(typeof appUserPublish==="function")appUserPublish(true);setTimeout(function(){checkUpdate(false)},1500);S.lists.forEach(function(l){if(l.rtId)rtPush(l)})}
 function prog(l){return[l.items.filter(function(i){return i.done}).length,l.items.length]}
 function home(){var p=S.profile;var h='<div class="row" style="margin-bottom:14px">'+logo(34)+'<b class="logo" style="font-size:1.25rem">ToDoCourse</b></div><div class="row sp"><div class="row"><div class="av" onclick="editP()" style="cursor:pointer;position:relative">'+avh((!p.av||p.av==="🙂")&&S.account&&S.account.photo?S.account.photo:p.av,p.av)+'<span style="position:absolute;right:-4px;bottom:-4px;font-size:.8rem">📷</span></div><div><div class="mut">Bonjour</div><b>'+esc(p.ps)+'</b></div></div><button class="btn sec sm" onclick="editP()">Profil</button></div>';
 if(p.bu)h+='<div class="card row sp"><span class="mut">Budget hebdo</span><b>'+p.bu+' €</b></div>';
@@ -209,7 +223,7 @@ h+='<div class="row sp"><h1 class="logo">Mes listes</h1><button class="btn sec s
 if(!S.lists.length)h+='<div class="card" style="text-align:center;padding:32px 14px"><div style="font-size:2.5rem">📝</div><p class="mut">Aucune liste pour le moment.<br>Crée ta première liste de courses !</p></div>';
 S.lists.forEach(function(l,i){var pr=prog(l);var pc=pr[1]?pr[0]/pr[1]*100:0;
 h+='<div class="card" onclick="openL('+i+')" style="cursor:pointer"><div class="row sp"><b>'+esc(l.name)+(l.rtId?' <span class="rt">● Temps réel</span>':'')+'</b><button class="x" onclick="event.stopPropagation();askDel('+i+')">'+"🗑"+'</button></div><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div><div class="row sp mut" style="margin-top:6px"><span>'+pr[0]+'/'+pr[1]+' produits · ≈ '+mo(tot(l))+'</span><span>'+Math.round(pc)+'%</span></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>'});
-h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+notifyHtml(null)+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
+h+='<button class="btn sec" style="margin-top:10px" onclick="S.sheet=\'join\';ren()">👥 Rejoindre une liste par code ami</button>';return h+adminEntryHtml()+notifyReceiveHtml()+accountHtml()+updateHtml()+'<button class="btn fab" onclick="newL()">＋ Nouvelle liste de courses</button>'}
 function editP(){S.tmp={ps:S.profile.ps,bu:S.profile.bu||"",av:S.profile.av};S.profile=null;ren()}
 function newL(){S.tmp={name:"",date:"",store:"",custom:""};S.sheet="new";ren()}
 function editL(){var l=S.lists[S.cur],c=STORES.indexOf(l.store)<0?l.store||"":"";S.tmp={name:l.name,date:l.date||"",store:c?"":l.store||"",custom:c};S.sheet="edit";ren()}
@@ -293,7 +307,7 @@ function has(l,n){return l.items.some(function(i){return i.n==n})}
 function list(){var l=S.lists[S.cur],q=S.q.toLowerCase().trim();var pr=prog(l);var bu=S.profile.bu;
 var h='<div class="top"><button class="back" onclick="goHome()">←</button><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><div class="mut">🏬 '+esc(l.store||"Sans magasin")+(l.date?' · 📅 '+esc(l.date):'')+'</div></div><button class="back" onclick="editL()" title="Modifier">✏️</button></div>';
 h+='<div class="card row sp"><div><div class="mut">Total estimé</div><b style="font-size:1.2rem">'+mo(tot(l))+'</b>'+(bu?'<div class="mut">Budget : '+bu+' €</div>':'')+'</div><div class="row"><button class="btn sec sm" onclick="S.sheet=\'share\';ren()">🔗 Partager</button><button class="btn sm" onclick="det(S.lists[S.cur])">📋 Détails</button></div></div>';
-if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false)+notifyHtml(l);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>'+notifyHtml(null);else h+='<div class="card"><b>🔔 Notifications</b><div class="mut" style="margin-top:4px">Cette liste est locale : partage-la avec un code ami pour notifier ses membres.'+(isFounder()?' Tu peux aussi envoyer une notification à tout le monde depuis l\'accueil.':'')+'</div></div>';
+if(l.rtId)h+='<div class="card row sp"><span class="rt">● Temps réel actif</span><span class="mut">Code ami : <b>'+esc(l.rtId)+'</b></span></div>'+membersHtml(l,false)+notifyHtml(l);else if(!rtConfigured())h+='<div class="warn">⏳ Partage temps réel en attente de configuration Firebase — la liste fonctionne en local.</div>';else h+='<div class="card"><b>🔔 Notifications</b><div class="mut" style="margin-top:4px">Cette liste est locale : partage-la avec un code ami pour notifier ses membres du groupe.'+(canBroadcast()?' Pour une notification à tout le monde, passe par ton panel administratif.':'')+'</div></div>';
 h+='<div class="tabs"><button class="chip '+(S.tab=="cat"?"on":"")+'" onclick="openTab(\'cat\')">Catalogue</button><button id="tabMy" class="chip '+(S.tab=="my"?"on":"")+'" onclick="openTab(\'my\')">Ma liste ('+pr[1]+')</button><button id="tabNote" class="chip '+(S.tab=="note"?"on":"")+'" onclick="openTab(\'note\')">📝 Note'+(noteOf(l)?' ●':'')+'</button></div>';
 if(S.tab=="note")return h+noteHtml(l);
 if(S.tab=="my"){if(!l.items.length)h+='<div class="card mut" style="text-align:center">Ta liste est vide. Ajoute des produits depuis le catalogue.</div>';
@@ -628,7 +642,7 @@ if(tn)tn.textContent="📝 Note"+(noteOf(l)?" ●":"");
    jour le document ; l'exclusion est donc appliquée par l'appli,
    pas verrouillée côté serveur. */
 var RT={uid:null,token:null,ready:null,subs:{},timers:{},pending:{},pushNote:{},waiters:{}};
-var APP_VERSION="2.5";
+var APP_VERSION="2.6";
 var UPDATE_URL="https://raw.githubusercontent.com/litaliana/ToDoCourse/main/version.json";
 function isNative(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
 function verCmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<3;i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d}return 0}
@@ -641,7 +655,7 @@ function checkUpdate(manual){
       S.update={version:String(d.version),apkUrl:String(d.apkUrl||""),notes:String(d.notes||"")};
       S.updMsg="";
     }else{S.update=null;if(manual)S.updMsg="✅ Tu as la dernière version ("+APP_VERSION+")."}
-    ren();
+    renRemote();
   }).catch(function(){if(manual){S.updMsg="⚠️ Vérification impossible pour le moment. Réessaie plus tard.";ren()}});
 }
 function updateHtml(){
@@ -900,6 +914,7 @@ function rtMasks(withNote){var m=["name","date","store","items","updatedBy","upd
 function rtCode(){var a="ABCDEFGHJKMNPQRSTUVWXYZ23456789",c="";for(var i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 function rtShare(){
   var l=S.lists[S.cur];if(!l)return;
+  if(typeof isBanned==="function"&&isBanned()){rtSay("🚫 Ton compte a été suspendu par la fondatrice : le partage de listes est bloqué.");return}
   if(l.rtId){rtSubscribe(l);ren();return}
   rtSay("Création du code ami…");
   rtInit().then(function(){
@@ -926,6 +941,7 @@ function rtShare(){
   }).catch(rtFail);
 }
 function rtJoin(){
+  if(typeof isBanned==="function"&&isBanned()){rtSay("🚫 Ton compte a été suspendu par la fondatrice : tu ne peux pas rejoindre de liste partagée.");return}
   var inp=document.getElementById("jc");
   var code=((inp&&inp.value)||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(code.length<4){rtSay("Saisis le code ami reçu (6 caractères).");return}
@@ -1017,6 +1033,9 @@ function rtApplyRemote(l,d){
      refocus, sinon le clavier s'ouvre et la page défile en bas. */
   var readerNote=(aid==="noteTxt"&&(!noteBusy()||!!noteLockOther(l)));
   if(readerNote&&active.blur)active.blur();
+  /* Saisie en cours dans un autre champ (notification…) : on ne
+     re-rend pas, le clavier resterait fermé. Différé au blur. */
+  if(aid&&aid!=="noteTxt"&&typingField()){REN_DEFER=true;return}
   ren();window.scrollTo(0,y);
   if(aid==="sq"){var e=document.getElementById("sq");if(e){try{e.focus({preventScroll:true})}catch(x){e.focus()}try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}window.scrollTo(0,y)}}
   if(aid==="noteTxt"&&!readerNote){var ne=document.getElementById("noteTxt");if(ne){try{ne.focus({preventScroll:true})}catch(x){ne.focus()}
@@ -1470,7 +1489,7 @@ function refreshAccountPhoto(){
     if(photo&&S.account.photo!==photo){S.account.photo=photo;changed=true}
     if(u.email&&S.account.email!==u.email){S.account.email=u.email;changed=true}
     if(u.displayName&&!S.account.name){S.account.name=u.displayName;changed=true}
-    if(changed){accountSave();ren();
+    if(changed){accountSave();renRemote();
       S.lists.forEach(function(l){if(l.rtId){rtUnsub(l);rtSubscribe(l)}});}
   }).catch(function(){});
 }
@@ -1627,36 +1646,48 @@ function notifyReceiveHtml(){
     +(S.notifyMsg?'<div class="mut" style="margin-top:8px" id="notifym">'+esc(S.notifyMsg)+'</div>':"")
     +'</div>';
 }
-function notifyHtml(l){
-  var founder=isFounder();
-  if(!l&&!founder)return notifyReceiveHtml();
-  var scope=(l&&(!founder||S.notifyScope==="list"))?"list":"all";
-  var h='<div class="card"><b>🔔 Envoyer une notification</b>';
-  if(l&&founder)h+='<div class="chips" style="margin-top:10px">'
-    +'<button class="chip '+(scope==="all"?"on":"")+'" onclick="S.notifyScope=\'all\';ren()">🌍 À tout le monde</button>'
-    +'<button class="chip '+(scope==="list"?"on":"")+'" onclick="S.notifyScope=\'list\';ren()">👥 Membres de cette liste</button></div>';
-  h+='<div class="mut" style="margin:4px 0">'+(scope==="list"
-      ?"Les autres membres de cette liste recevront ton message sur leur écran."
-      :"Toutes les personnes qui ont l'appli ToDoCourse recevront ton message sur leur écran.")
-    +' Appli ouverte ou en arrière-plan récent ; si elle est complètement fermée, le message s\'affichera à la prochaine ouverture.</div>'
-    +'<textarea id="notifyTxt" class="notifyTxt" maxlength="300" placeholder="Écris ton message… ex : Je passe au magasin, il vous faut quelque chose ?"></textarea>'
-    +'<button class="btn" onclick="sendNotify('+(l?"true":"false")+')">🔔 Envoyer la notification</button>'
-    +'<div class="toggleRow" style="margin-top:12px"><span>Recevoir les notifications</span>'
+function notifyToggleHtml(){
+  return '<div class="toggleRow" style="margin-top:12px"><span>Recevoir les notifications</span>'
     +'<button class="btn sec sm" onclick="notifyToggle()">'+(notifyOn()?"✅ Activées":"🔕 Coupées")+'</button></div>'
-    +(S.notifyMsg?'<div class="mut" style="margin-top:8px" id="notifym">'+esc(S.notifyMsg)+'</div>':"")
-    +'</div>';
-  return h;
+    +(S.notifyMsg?'<div class="mut" style="margin-top:8px" id="notifym">'+esc(S.notifyMsg)+'</div>':"");
+}
+function notifyHtml(l){
+  /* Notification de groupe : tous les membres de la liste peuvent
+     envoyer, recevoir et voir, uniquement dans le groupe. L'envoi
+     à tout le monde se fait depuis le panel administratif. */
+  if(isBanned())return '<div class="card"><b>🔔 Notifications du groupe</b>'
+    +'<div class="warn" style="margin-top:8px">🚫 Ton compte a été suspendu par la fondatrice : tu ne peux plus envoyer de notification au groupe.</div>'
+    +notifyToggleHtml()+'</div>';
+  return '<div class="card"><b>🔔 Notification du groupe</b>'
+    +'<div class="mut" style="margin:4px 0">Tous les membres de cette liste recevront ton message sur leur écran, uniquement dans ce groupe.'
+    +' Appli ouverte ou en arrière-plan récent ; si elle est complètement fermée, le message s\'affichera à la prochaine ouverture.</div>'
+    +'<textarea id="notifyTxt" class="notifyTxt" maxlength="300" placeholder="Écris ton message au groupe… ex : Je passe au magasin, il vous faut quelque chose ?"></textarea>'
+    +'<button class="btn" onclick="sendNotify(\'list\')">🔔 Envoyer au groupe</button>'
+    +notifyToggleHtml()+'</div>';
+}
+function notifyGlobalHtml(){
+  /* Envoi à tout le monde : panel administratif uniquement
+     (fondatrice et modérateurs désignés). */
+  return '<div class="card"><b>🔔 Envoyer une notification à tout le monde</b>'
+    +'<div class="mut" style="margin:4px 0">Toutes les personnes qui ont l\'appli ToDoCourse recevront ton message sur leur écran, toi comprise.'
+    +' Appli ouverte ou en arrière-plan récent ; si elle est complètement fermée, le message s\'affichera à la prochaine ouverture.</div>'
+    +'<textarea id="notifyTxt" class="notifyTxt" maxlength="300" placeholder="Écris ton message à tout le monde…"></textarea>'
+    +'<button class="btn" onclick="sendNotify(\'all\')">🔔 Envoyer à tout le monde</button>'
+    +notifyToggleHtml()+'</div>';
 }
 function notifySay(m){S.notifyMsg=m||"";var e=document.getElementById("notifym");if(e)e.textContent=S.notifyMsg;else ren()}
-function sendNotify(inList){
+function sendNotify(scope){
   var inp=document.getElementById("notifyTxt");
   var text=((inp&&inp.value)||"").trim();
-  var l=inList?S.lists[S.cur]:null;
-  var scope=(l&&(!isFounder()||S.notifyScope==="list"))?"list":"all";
-  if(scope==="all"&&!isFounder()){
-    S.notifyMsg="🚫 L'envoi de notifications à tout le monde est réservé à la fondatrice de ToDoCourse, connectée avec son compte Google. Tu peux toujours recevoir les notifications et notifier les membres d'une liste partagée.";
+  var l=(scope==="list")?S.lists[S.cur]:null;
+  if(scope==="all"&&!canBroadcast()){
+    S.notifyMsg="🚫 L'envoi de notifications à tout le monde est réservé à la fondatrice et aux modérateurs, depuis le panel administratif. Tu peux toujours recevoir les notifications et notifier les membres d'un groupe.";
     if(document.getElementById("notifym"))notifySay(S.notifyMsg);
     else{S.noticeTitle="🔔 Notification réservée";S.notice=S.notifyMsg;S.sheet="notice";ren()}
+    return;
+  }
+  if(scope==="list"&&isBanned()){
+    notifySay("🚫 Ton compte a été suspendu par la fondatrice : tu ne peux plus envoyer de notification au groupe.");
     return;
   }
   if(!text){notifySay("Écris d'abord ton message.");if(inp)inp.focus();return}
@@ -1672,7 +1703,7 @@ function sendNotify(inList){
       return rtPatchDoc(l.rtId,{notify:q,updatedBy:RT.uid,updatedByPseudo:myPseudo(),updatedAt:new Date()},
         ["notify","updatedBy","updatedByPseudo","updatedAt"]).then(function(){
         l.rtNotify=q;notifySelf("list:"+l.rtId,n,l.name);
-        return "✅ Notification envoyée aux membres de « "+l.name+" ».";
+        return "✅ Notification envoyée au groupe « "+l.name+" ».";
       });
     }
     /* Global : relire la file fraîche avant d'ajouter, pour ne
@@ -1691,13 +1722,13 @@ function sendNotify(inList){
     var i2=document.getElementById("notifyTxt");if(i2)i2.value="";
     notifySay(msg);
   }).catch(function(e){
-    if(scope==="all"&&e&&(e.status===403||e.status===404))
-      notifySay(isFounder()
-        ?"⚠️ Envoi global refusé par Firebase : publie les règles Firestore v2.5 dans la console Firebase, puis réessaie. L'envoi aux membres d'une liste, lui, fonctionne déjà."
-        :"🚫 L'envoi de notifications à tout le monde est réservé à la fondatrice de ToDoCourse, connectée avec son compte Google.");
-    else if(e&&e.code==="no-list")notifySay(isFounder()
-      ?"⚠️ Cette liste n'est pas partagée : choisis « À tout le monde » ou partage d'abord la liste."
-      :"⚠️ Cette liste n'est pas partagée : partage-la d'abord avec un code ami pour notifier ses membres.");
+    if(scope==="all"&&(e&&(e.status===403||e.status===404)))
+      notifySay(canBroadcast()
+        ?"⚠️ Envoi global refusé par Firebase : publie les règles Firestore v2.6 dans la console Firebase, puis réessaie. L'envoi au groupe, lui, fonctionne déjà."
+        :"🚫 L'envoi de notifications à tout le monde est réservé à la fondatrice et aux modérateurs, depuis le panel administratif.");
+    else if(scope==="list"&&e&&e.status===403)
+      notifySay("🚫 Envoi refusé par Firebase : ton compte est peut-être suspendu, ou les règles v2.6 doivent être publiées par la fondatrice.");
+    else if(e&&e.code==="no-list")notifySay("⚠️ Cette liste n'est pas partagée : partage-la d'abord avec un code ami pour notifier son groupe.");
     else notifySay("⚠️ Envoi impossible pour le moment ("+((e&&(e.code||e.message))||"erreur réseau")+(e&&e.status?(" · HTTP "+e.status):"")+"). Réessaie avec une connexion internet.");
   });
 }
@@ -1726,13 +1757,211 @@ function notifyBcastStart(){
   NOTIFY.bcastTimer=setInterval(notifyBcastPoll,3000);
 }
 
-function rtBoot(){if(!rtConfigured())return;notifyBcastStart();S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
+/* ============================================================
+   PANEL ADMINISTRATIF (v2.6)
+   - Fondatrice (nikieladev@gmail.com) : panel complet, envoi
+     global, gestion des utilisateurs, modérateurs et bannis.
+   - Modérateurs désignés par la fondatrice : panel limité à
+     l'envoi global, aucune gestion d'utilisateurs.
+   - Utilisateurs ordinaires : aucun accès, aucun bouton.
+   Données Firestore (règles v2.6) :
+   - appUsers/<uid> : registre publié par chaque appli (pseudo,
+     avatar, email Google éventuel, dernière activité). Chacun
+     écrit le sien ; seule la fondatrice peut les lire/lister,
+     les emails ne sont jamais exposés aux autres utilisateurs.
+   - config/admins : {moderators:{uid:{pseudo,at}},
+     banned:{uid:{pseudo,at}}} lu par les applis authentifiées
+     (pour appliquer les droits), modifiable par la fondatrice
+     seule. broadcast/global : écriture fondatrice ou modérateur.
+   ============================================================ */
+var ADMIN={config:null,loaded:false,busy:false,timer:null,usersBusy:false,pubAt:0};
+function isModerator(){return !!(RT.uid&&ADMIN.config&&ADMIN.config.moderators&&ADMIN.config.moderators[RT.uid])}
+function isBanned(){return !!(RT.uid&&!isFounder()&&ADMIN.config&&ADMIN.config.banned&&ADMIN.config.banned[RT.uid])}
+function canBroadcast(){return isFounder()||(isModerator()&&!isBanned())}
+function adminEntryHtml(){
+  if(isFounder())return '<button class="btn" style="margin-top:10px" onclick="openAdmin()">👑 Panel administratif</button>';
+  if(isModerator()&&!isBanned())return '<button class="btn" style="margin-top:10px" onclick="openAdmin()">🛡️ Panel modérateur</button>';
+  return "";
+}
+function openAdmin(){
+  if(!isFounder()&&!isModerator()){S.view="home";ren();return}
+  S.view="admin";S.adminMsg="";S.adminAsk="";ren();window.scrollTo(0,0);
+  adminLoadConfig(true);
+  if(isFounder())adminLoadUsers();
+}
+function adminSay(m){S.adminMsg=m||"";var e=document.getElementById("adminm");
+  if(e)e.textContent=S.adminMsg;else renRemote()}
+function adminDocGet(path){
+  return rtReqPath("GET",path).then(function(doc){
+    var d={},fields=(doc&&doc.fields)||{};
+    Object.keys(fields).forEach(function(k){d[k]=rtDec(fields[k])});
+    return d;
+  });
+}
+function adminLoadConfig(manual){
+  if(!rtConfigured()||ADMIN.busy)return;
+  ADMIN.busy=true;
+  rtInit().then(function(){return adminDocGet("config/admins")}).then(function(d){
+    ADMIN.busy=false;
+    var cfg={moderators:(d.moderators&&typeof d.moderators==="object")?d.moderators:{},
+             banned:(d.banned&&typeof d.banned==="object")?d.banned:{}};
+    var changed=JSON.stringify(cfg)!==JSON.stringify(ADMIN.config);
+    ADMIN.config=cfg;ADMIN.loaded=true;
+    if(changed)renRemote();
+  },function(e){
+    ADMIN.busy=false;
+    if(e&&e.status===404){
+      ADMIN.config={moderators:{},banned:{}};ADMIN.loaded=true;
+      /* Première fois : la fondatrice crée le document de config
+         (règles v2.6). Sans les règles, échec silencieux ici et
+         message clair dans le panel. */
+      if(isFounder())adminSaveConfig(true).catch(function(){});
+      renRemote();return;
+    }
+    if(manual&&S.view==="admin")adminSay("⚠️ Configuration admin illisible pour le moment : publie les règles Firestore v2.6 dans la console Firebase, puis réessaie.");
+  });
+}
+function adminSaveConfig(silent){
+  var cfg=ADMIN.config||{moderators:{},banned:{}};
+  return rtInit().then(function(){
+    return rtReqPath("PATCH","config/admins",
+      {fields:{moderators:rtEnc(cfg.moderators||{}),banned:rtEnc(cfg.banned||{}),
+               updatedBy:rtEnc(RT.uid||""),updatedAt:rtEnc(new Date())}},
+      "updateMask.fieldPaths=moderators&updateMask.fieldPaths=banned&updateMask.fieldPaths=updatedBy&updateMask.fieldPaths=updatedAt");
+  }).then(function(){if(!silent)adminSay("✅ Configuration enregistrée.")},
+  function(e){
+    if(!silent)adminSay("⚠️ Enregistrement refusé par Firebase : publie les règles Firestore v2.6 dans la console Firebase, puis réessaie.");
+    throw e;
+  });
+}
+function appUserPublish(force){
+  if(!rtConfigured()||!S.profile)return;
+  if(!force&&Date.now()-ADMIN.pubAt<60000)return;
+  ADMIN.pubAt=Date.now();
+  rtInit().then(function(){
+    if(!RT.uid)return;
+    var data={pseudo:myPseudo(),avatar:myAvatar(),
+      email:(S.account&&S.account.email)||"",
+      provider:(S.account&&S.account.provider)||"guest",
+      lastSeen:new Date(),version:APP_VERSION};
+    var fields={};Object.keys(data).forEach(function(k){fields[k]=rtEnc(data[k])});
+    var q=Object.keys(data).map(function(k){return "updateMask.fieldPaths="+k}).join("&");
+    return rtReqPath("PATCH","appUsers/"+encodeURIComponent(RT.uid),{fields:fields},q);
+  }).catch(function(){/* règles v2.6 pas encore publiées : silencieux */});
+}
+function adminLoadUsers(){
+  if(!isFounder()||ADMIN.usersBusy)return;
+  ADMIN.usersBusy=true;adminSay("Chargement des utilisateurs…");
+  rtInit().then(function(){return rtReqPath("GET","appUsers",undefined,"pageSize=100")})
+  .then(function(res){
+    ADMIN.usersBusy=false;
+    var docs=(res&&res.documents)||[];
+    S.adminUsers=docs.map(function(doc){
+      var d={},fields=doc.fields||{};
+      Object.keys(fields).forEach(function(k){d[k]=rtDec(fields[k])});
+      d.uid=String(doc.name||"").split("/").pop();
+      return d;
+    }).sort(function(a,b){return String(b.lastSeen||"").localeCompare(String(a.lastSeen||""))});
+    adminSay(S.adminUsers.length?("👥 "+S.adminUsers.length+" utilisateur(s) enregistré(s).")
+      :"Aucun utilisateur enregistré pour le moment : ils apparaîtront ici après avoir ouvert l'appli en v2.6.");
+    renRemote();
+  }).catch(function(e){
+    ADMIN.usersBusy=false;
+    adminSay("⚠️ Liste des utilisateurs illisible : publie les règles Firestore v2.6 dans la console Firebase, puis appuie sur Actualiser.");
+  });
+}
+function adminAsk(uid,action){
+  if(S.adminAsk!==uid+":"+action){S.adminAsk=uid+":"+action;ren();return}
+  S.adminAsk="";
+  if(!isFounder())return;
+  var u=null;(S.adminUsers||[]).forEach(function(x){if(x.uid===uid)u=x});
+  var pseudo=(u&&u.pseudo)||"Utilisateur";
+  ADMIN.config=ADMIN.config||{moderators:{},banned:{}};
+  var cfg=ADMIN.config;
+  if(action==="mod")cfg.moderators[uid]={pseudo:pseudo,at:new Date().toISOString()};
+  else if(action==="unmod")delete cfg.moderators[uid];
+  else if(action==="ban"){cfg.banned[uid]={pseudo:pseudo,at:new Date().toISOString()};delete cfg.moderators[uid]}
+  else if(action==="unban")delete cfg.banned[uid];
+  renRemote();
+  adminSaveConfig(false).then(function(){
+    adminSay(action==="mod"?("🛡️ "+pseudo+" est maintenant modérateur : il peut envoyer des notifications à tout le monde depuis son panel modérateur.")
+      :action==="unmod"?("🛡️ "+pseudo+" n'est plus modérateur.")
+      :action==="ban"?("🚫 "+pseudo+" est banni : envoi de notifications de groupe et accès aux listes partagées bloqués.")
+      :("✅ "+pseudo+" n'est plus banni."));
+    renRemote();
+  }).catch(function(){adminLoadConfig(false)});
+}
+function adminUserHtml(u){
+  var cfg=ADMIN.config||{moderators:{},banned:{}};
+  var mod=!!cfg.moderators[u.uid],ban=!!cfg.banned[u.uid];
+  var founderUser=String(u.email||"").trim().toLowerCase()===FOUNDER_EMAIL;
+  var me=u.uid===RT.uid;
+  var seen=u.lastSeen?new Date(u.lastSeen):null;
+  var seenTxt=(seen&&!isNaN(seen.getTime()))
+    ?seen.toLocaleDateString("fr-FR")+" "+seen.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"—";
+  var h='<div class="memb"><div class="av">'+avh(u.avatar)+'</div>'
+    +'<span style="flex:1;min-width:0"><b>'+esc(u.pseudo||"Utilisateur")+'</b>'
+    +(founderUser?'<span class="badge">👑 Fondatrice</span>':"")
+    +(mod?'<span class="badge">🛡️ Modérateur</span>':"")
+    +(ban?'<span class="badge" style="background:#7f1d1d">🚫 Banni</span>':"")
+    +(me?'<span class="badge me">Toi</span>':"")
+    +'<div class="mut" style="overflow-wrap:anywhere">'+esc(u.email||"Invité (sans compte Google)")+'</div>'
+    +'<div class="mut">Dernière activité : '+esc(seenTxt)+(u.version?(" · v"+esc(u.version)):"")+'</div></span></div>';
+  if(!founderUser&&!me){
+    h+='<div class="row" style="flex-wrap:wrap;margin:2px 0 8px">'
+      +(mod?'<button class="btn sec sm" onclick="adminAsk(\''+esc(u.uid)+'\',\'unmod\')">'
+              +(S.adminAsk===u.uid+":unmod"?"Confirmer le retrait ?":"Retirer modérateur")+'</button>'
+            :'<button class="btn sec sm" onclick="adminAsk(\''+esc(u.uid)+'\',\'mod\')">'
+              +(S.adminAsk===u.uid+":mod"?"Confirmer ?":"🛡️ Promouvoir modérateur")+'</button>')
+      +(ban?'<button class="btn sec sm" onclick="adminAsk(\''+esc(u.uid)+'\',\'unban\')">'
+              +(S.adminAsk===u.uid+":unban"?"Confirmer ?":"✅ Débannir")+'</button>'
+            :'<button class="btn sec sm" style="color:#f87171" onclick="adminAsk(\''+esc(u.uid)+'\',\'ban\')">'
+              +(S.adminAsk===u.uid+":ban"?"Confirmer le bannissement ?":"🚫 Bannir")+'</button>')
+      +'</div>';
+  }
+  return h;
+}
+function adminHtml(){
+  if(!isFounder()&&!isModerator()){S.view="home";return home()}
+  var founder=isFounder();
+  var h='<div class="top"><button class="back" onclick="S.view=\'home\';ren()">←</button>'
+    +'<div style="flex:1;min-width:0"><b>'+(founder?"👑 Panel administratif":"🛡️ Panel modérateur")+'</b>'
+    +'<div class="mut">'+(founder?"Réservé à la fondatrice":"Envoi de notifications à tout le monde")+'</div></div></div>';
+  h+=notifyGlobalHtml();
+  if(S.adminMsg)h+='<div class="mut" id="adminm" style="margin:8px 0">'+esc(S.adminMsg)+'</div>';
+  else h+='<div class="mut" id="adminm" style="margin:8px 0"></div>';
+  if(!founder){
+    h+='<div class="card"><b>🛡️ Modérateur</b><div class="mut" style="margin-top:4px">'
+      +'Tu peux envoyer des notifications à tout le monde de l\'application. '
+      +'La gestion des utilisateurs et des modérateurs reste réservée à la fondatrice.</div></div>';
+    return h;
+  }
+  h+='<div class="card"><div class="row sp"><b>👥 Utilisateurs de l\'application</b>'
+    +'<button class="btn sec sm" onclick="adminLoadUsers()">↻ Actualiser</button></div>'
+    +'<div class="mut" style="margin:4px 0">Promouvoir un modérateur lui donne l\'envoi de notifications à tout le monde. '
+    +'Bannir bloque l\'envoi de notifications de groupe et l\'accès aux listes partagées.</div>';
+  if(!S.adminUsers)h+='<div class="mut">Chargement…</div>';
+  else if(!S.adminUsers.length)h+='<div class="mut">Aucun utilisateur enregistré pour le moment. Ils apparaîtront ici après avoir ouvert l\'appli en v2.6 (et après publication des règles v2.6).</div>';
+  else h+=S.adminUsers.map(adminUserHtml).join("");
+  h+='</div>';
+  return h;
+}
+function adminStart(){
+  if(ADMIN.timer||!rtConfigured())return;
+  adminLoadConfig(false);appUserPublish(false);
+  ADMIN.timer=setInterval(function(){
+    if(typeof document!=="undefined"&&document.visibilityState&&document.visibilityState!=="visible")return;
+    adminLoadConfig(false);appUserPublish(false);
+  },20000);
+}
+
+function rtBoot(){if(!rtConfigured())return;notifyBcastStart();adminStart();S.lists.forEach(function(l){if(l.rtId)rtSubscribe(l)})}
 function cpyRt(){var l=S.lists[S.cur];if(!l||!l.rtId)return;
   function done(){rtSay("Code ami copié ✅ : "+l.rtId)}
   try{navigator.clipboard.writeText(l.rtId).then(done).catch(function(){rtSay("Ton code ami : "+l.rtId)})}
   catch(e){rtSay("Ton code ami : "+l.rtId)}}
 window.addEventListener("online",function(){rtBoot();rtPollAllSoon()});
-window.addEventListener("focus",function(){rtPollAllSoon();notifyBcastPoll()});
+window.addEventListener("focus",function(){rtPollAllSoon();notifyBcastPoll();adminLoadConfig(false)});
 window.addEventListener("pageshow",function(){rtPollAllSoon()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){rtPollAllSoon();notifyBcastPoll()}});
 window.addEventListener("pagehide",function(){var l=S.lists[S.cur];if(l)noteLockRelease(l)});
